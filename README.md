@@ -1,112 +1,118 @@
-# 💍 LivePartner Matrimony Platform
+# Matrimony
 
-> 🚀 **Live Website on GitHub Pages**: [https://kogun007.github.io/matrimony1/](https://kogun007.github.io/matrimony1/)
+A small, server-enforced implementation of the matrimony concept:
 
-A modern, full-stack Matrimony Platform built with reusable components, a persistent collapsible navigation system, PostgreSQL database engine, and REST API seeded with authentic Indian profiles (Jain caste & sub-castes).
+- Registration and login with hashed passwords and server sessions
+- Dashboard after registration; bios after profile completion
+- Contact details hidden until a UPI payment proof is approved
+- Manual UPI screenshot upload with an admin review queue
+- 90-day subscription starting on approval, 75 unique contact reveals
+- Up to 3 profile photos per member
+- No chat or messaging
 
----
-
-## ✨ Key Features
-
-- **📱 Collapsible Navigation System**:
-  - Desktop Expanded (260px) & Collapsed Mini-Rail (78px) with hover tooltips and `Ctrl/Cmd + B` keyboard shortcut.
-  - Mobile responsive drawer with touch backdrop.
-  - State persistence across pages using `localStorage`.
-- **🐘 PostgreSQL 16 Backend & REST API**:
-  - Native schema, indexed tables (`age`, `height`, `sub_caste`, `city`, `score`).
-  - Dynamic filtering, sorting, and search API endpoints.
-  - Seeded with verified Indian Jain community candidate profiles across 7 sub-castes.
-- **🔍 Advanced Partner Search**:
-  - Live interactive Age & Height sliders with dynamic gradient tracks.
-  - Candidate ID lookup and sub-caste dropdown.
-  - Instant live filtering connected to the PostgreSQL API.
-- **🕒 Recently Viewed Profiles**:
-  - Automatically records inspected candidate profiles with clear history action.
-- **👤 Member Profile & Preferences**:
-  - Personal info, education, career, Kundali/astrology details, and partner preferences checklist with instant save.
-- **🔐 Secure Authentication**:
-  - Dynamic canvas-generated captcha verification with anti-distortion noise and password reveal toggle.
-- **📋 Master Page Template (`template.html`)**:
-  - Boilerplate blueprint for rapidly building new pages with the design system.
+The old static/client-only demo has been replaced. All rules live in `server.js`,
+not in browser storage.
 
 ---
 
-## 🗂️ Project Structure
+## Run locally and test
 
-```
-Matrimony/
-├── index.html               # Main Portal & Activity Dashboard
-├── search.html              # Advanced Partner Search & Live Sliders
-├── recently-viewed.html     # Recently Inspected Candidate Profiles
-├── profile.html             # Member Profile & Kundali Preferences
-├── login.html               # Sign In with Dynamic Captcha
-├── template.html            # Master Reusable Boilerplate
-├── styles/
-│   ├── tokens.css           # CSS Variables, Color Palette, Typography
-│   ├── layout.css           # App Shell & Collapsible Sidebar Grid
-│   └── components.css       # Buttons, Cards, Sliders, Modals, Toasts
-├── js/
-│   ├── components/
-│   │   ├── navigation.js    # Collapsible Sidebar Navigation
-│   │   ├── modal.js         # Candidate Quick-View Bio Modal
-│   │   └── toast.js         # Toast Notification Manager
-│   └── data/
-│       └── candidates.js    # Client Database & API Connector
-├── server/
-│   ├── server.js            # Express REST API Server
-│   ├── db.js                # PostgreSQL Connection, Schema & Indexes
-│   └── seeds/
-│       └── jain_profiles.js # Indian Jain Candidate Dataset
-└── README.md
-```
+Requires Node 22 or newer. No `npm install` needed.
 
----
-
-## 🚀 Quick Start
-*Prerequisite: Node.js 22 (LTS) or higher*
-
-### 1. Start the PostgreSQL REST API Server
 ```bash
-cd server
-npm install
-node server.js
+cd /Users/kogun/Desktop/matrimony
+npm start
 ```
-*API will run at `http://localhost:3000`*
 
-### 2. Start the Frontend Web App
-In the project root directory:
+Open <http://localhost:4100> (set `PORT=3000` if that port is free and you prefer it).
+
 ```bash
-python3 -m http.server 8080
+npm run check   # syntax check
+npm run smoke   # isolated end-to-end test on port 3100
 ```
-*Open in your browser:*
-- **Home / Dashboard**: [http://localhost:8080/index.html](http://localhost:8080/index.html)
-- **Partner Search**: [http://localhost:8080/search.html](http://localhost:8080/search.html)
-- **Recently Viewed**: [http://localhost:8080/recently-viewed.html](http://localhost:8080/recently-viewed.html)
+
+`npm run smoke` starts its own temporary server, so it never touches your local
+data. To reset the local demo, stop the server and delete `data/` and `uploads/`.
+
+Local demo accounts:
+
+| Role | Email | Password |
+|---|---|---|
+| Member | `demo@example.com` | `Demo@123` |
+| Admin | `admin@local.test` | `Admin@123` |
+
+Sample members use `Member@123`. These accounts and sample profiles are created
+only in local mode; a live install starts with just the admin account.
+
+### Check the flow by hand
+
+1. Sign in as `demo@example.com`.
+2. **Search** shows bios; **Reveal contact** is blocked until payment.
+3. **Subscription**: submit a UPI reference and a small screenshot.
+4. Sign in as `admin@local.test`, open **Admin**, approve the proof.
+5. Sign back in as the member. The plan now shows 90 days and 75 reveals.
+6. **My Profile**: contact fields are editable and up to 3 photos can be added.
+7. **Search**: reveal contacts; repeat reveals of the same member are free.
 
 ---
 
-## 🌐 API Documentation
+## Make it live
 
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/health` | Check PostgreSQL server health and candidate count |
-| `GET` | `/api/candidates` | Search & filter candidates by age, height, sub-caste, city |
-| `GET` | `/api/candidates/:id` | Fetch candidate profile by ID; enforces **dual limit: 75 views & 3 months validity from profile creation** & locks contact details once exceeded |
-| `GET` | `/api/user-quota` | Check current user's profile view count, 3-month profile validity status, and remaining days |
-| `POST` | `/api/user-quota/reset` | Reset user's profile view count & renew 3-month validity (demo/testing) |
-| `POST` | `/api/user-quota/simulate-limit` | Simulate reaching maximum 75 profile views (demo/testing) |
-| `POST` | `/api/user-quota/simulate-expiry` | Simulate 3-month profile validity expiration from creation date (demo/testing) |
-| `GET` | `/api/subcastes` | List Jain sub-castes and their counts |
-| `GET` | `/api/stats` | Summary metrics and top cities |
-| `POST` | `/api/candidates` | Register a new candidate profile into PostgreSQL |
-| `GET` | `/api/admin/candidates` | Admin search and filter candidate profiles with unredacted details |
-| `GET` | `/api/admin/candidates/:id` | Admin fetch single profile details by ID with viewer metrics |
-| `POST` | `/api/admin/candidates` | Admin create candidate profile with auto ID generation and validation |
-| `PUT` | `/api/admin/candidates/:id` | Admin update candidate profile attributes |
-| `DELETE` | `/api/admin/candidates/:id` | Admin delete candidate profile with cascade cleanup of profile views |
-| `GET` | `/api/admin/stats` | Admin metrics (gender ratio, verified count, total views, sub-caste counts) |
+See [DEPLOY.md](DEPLOY.md) for the short guide. In brief:
+
+```bash
+cp .env.example .env      # set ADMIN_EMAIL and a long ADMIN_PASSWORD
+docker compose up -d --build
+```
+
+Use `NODE_ENV=production` (already set in the container), put HTTPS in front,
+and keep the two named volumes. The admin password is never placed in the
+frontend; if it is missing on a fresh install, the server generates one and
+prints it once in the logs.
+
+Product rules can be changed without editing HTML:
+
+| Variable | Default |
+|---|---|
+| `MATRIMONY_PRICE` | `999` |
+| `MATRIMONY_SUBSCRIPTION_DAYS` | `90` |
+| `MATRIMONY_REVEAL_LIMIT` | `75` |
+
+The pages read these through `/api/config`.
 
 ---
 
-## 📜 License
-MIT License. Built for the Matrimony Platform.
+## Project structure
+
+```text
+server.js          Auth, pages, API, entitlement, admin review
+public/            Simple, quiet frontend
+  app.js           Shared fetch/nav/config helpers
+  styles.css       Minimal styling (colours at the top of the file)
+  *.html           Login, dashboard, profile, search, payment, recent, admin
+data/store.json    Local store (created on first run)
+uploads/           Private UPI proofs and profile photos (created on first run)
+smoke-test.js      Automated local end-to-end check
+Dockerfile         Single-container production image
+docker-compose.yml Local production setup with persistent volumes
+DEPLOY.md          Run / test / deploy notes
+```
+
+## Rules enforced on the server
+
+| Rule | Where |
+|---|---|
+| Password hashing | `hashPassword()` / `verifyPassword()` |
+| Session identity | HttpOnly cookie; no `x-user-id` trust |
+| Protected pages | `servePage()` redirects to login |
+| Contact privacy | `/api/members` never returns phone/email/guardian |
+| Reveal quota | `POST /api/members/:id/reveal`, 75 unique profiles per subscription |
+| Expiry | `entitlementFor()` checks `ends_at`, set on payment approval |
+| Admin-only routes | `requireAdmin()` on every `/api/admin/*` route |
+| Profile photos | Max 3, 4 MB each, signed-in access only |
+| Audit trail | Registrations, proofs, approvals, photos and reveals |
+
+This build uses a JSON file so it can run with zero setup. It suits one instance
+with a persistent disk (~1000 registered users is fine). If you later need
+several instances, keep the API and move the store to Postgres/D1 and uploads to
+S3/R2.

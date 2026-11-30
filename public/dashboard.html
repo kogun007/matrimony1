@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Dashboard</h1>
+      <p id="greeting">Loading your account…</p>
+    </div>
+
+    <div id="pageError" class="alert error hidden"></div>
+
+    <div class="grid cols-3">
+      <section class="card">
+        <div class="card-title"><h3>Subscription</h3><span id="planBadge"></span></div>
+        <div class="stat" id="planStat">—</div>
+        <div class="stat-label" id="planLabel">Checking entitlement…</div>
+      </section>
+      <section class="card">
+        <div class="card-title"><h3>Profile reveals</h3><span class="badge">Max 75</span></div>
+        <div class="stat" id="revealStat">—</div>
+        <div class="stat-label">Unique profiles whose contact details you can unlock</div>
+      </section>
+      <section class="card">
+        <div class="card-title"><h3>Profile status</h3></div>
+        <div class="stat" id="profileStat">—</div>
+        <div class="stat-label" id="profileLabel">—</div>
+      </section>
+    </div>
+
+    <div class="grid cols-2" style="margin-top:18px">
+      <section class="card">
+        <h3>What happens next</h3>
+        <ol class="muted">
+          <li>Complete your profile in <a href="/profile.html">My Profile</a>.</li>
+          <li>Submit your UPI screenshot on the <a href="/payment.html">Subscription</a> page.</li>
+          <li>Admin approves the proof. Your subscription clock starts then.</li>
+          <li>Search members and reveal up to 75 sets of contact details.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <h3>Rules enforced by the server</h3>
+        <ul class="muted">
+          <li>Contact details are never returned in search results.</li>
+          <li>Repeat reveals of the same profile do not consume quota.</li>
+          <li>Expiry is calculated from payment approval, not registration.</li>
+          <li>No chat or messaging features are included.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    (async () => {
+      try {
+        const user = await requireMe();
+        if (!user) return;
+        renderNav(user, 'dashboard');
+        document.getElementById('greeting').textContent = `Welcome back, ${user.full_name}.`;
+
+        const data = await api('/api/entitlement');
+        const ent = data.entitlement;
+        document.getElementById('planBadge').innerHTML = entitlementBadge(ent);
+        document.getElementById('planStat').textContent = ent.active ? `${ent.days_remaining} days` : 'Not active';
+        document.getElementById('planLabel').textContent = ent.active
+          ? `Valid until ${niceDate(ent.ends_at)}`
+          : ent.reason;
+
+        document.getElementById('revealStat').textContent = ent.active ? `${ent.used} / ${ent.limit}` : '0 / 75';
+        document.getElementById('profileStat').textContent = user.profile_completed ? 'Complete' : 'Incomplete';
+        document.getElementById('profileLabel').innerHTML = user.profile_completed
+          ? 'You can browse the member directory.'
+          : '<a href="/profile.html">Complete your profile</a> to browse members.';
+      } catch (err) {
+        const box = document.getElementById('pageError');
+        box.textContent = err.message;
+        box.classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Admin console</h1>
+      <p>Review UPI screenshots, approve subscriptions, and inspect member entitlement state.</p>
+    </div>
+
+    <div id="message" class="alert hidden"></div>
+
+    <div class="grid cols-3" id="overview"></div>
+
+    <section class="card" style="margin-top:18px">
+      <div class="card-title"><h3>Payment proofs</h3><button class="btn small secondary" id="refreshBtn" type="button">Refresh</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Proof</th><th>Member</th><th>Amount</th><th>UPI ref</th><th>Status</th><th>Submitted</th><th>Action</th></tr>
+          </thead>
+          <tbody id="paymentRows"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px">
+      <div class="card-title"><h3>Members & entitlement</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Member</th><th>Email</th><th>Profile</th><th>Contacts</th><th>Plan</th><th>Reveals</th></tr></thead>
+          <tbody id="userRows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    function notify(text, kind) {
+      const box = document.getElementById('message');
+      box.textContent = text;
+      box.className = `alert ${kind}`;
+    }
+
+    function statusBadge(status) {
+      const cls = status === 'approved' || status === 'active' ? 'active' : status === 'pending' ? 'pending' : 'expired';
+      return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    async function loadOverview() {
+      const data = await api('/api/admin/overview');
+      const cards = [
+        ['Users', data.users],
+        ['Pending proofs', data.pending_payments],
+        ['Active plans', data.active_subscriptions]
+      ];
+      document.getElementById('overview').innerHTML = cards.map(([label, value]) => `
+        <section class="card">
+          <div class="stat">${value}</div>
+          <div class="stat-label">${label}</div>
+        </section>`).join('');
+    }
+
+    async function loadPayments() {
+      const data = await api('/api/admin/payments');
+      const rows = data.data.length ? data.data.map((p) => `
+        <tr>
+          <td><img class="proof-img" src="${p.proof_url}" alt="UPI proof"></td>
+          <td><strong>${escapeHtml(p.user_name)}</strong><br><span class="muted small">${escapeHtml(p.user_email)}</span></td>
+          <td>₹${escapeHtml(p.amount)}</td>
+          <td>${escapeHtml(p.upi_ref)}</td>
+          <td>${statusBadge(p.status)}</td>
+          <td>${niceDate(p.submitted_at)}</td>
+          <td>
+            ${p.status === 'pending' ? `
+              <button class="btn small success" onclick="reviewPayment('${p.id}', 'approve')">Approve</button>
+              <button class="btn small danger" onclick="reviewPayment('${p.id}', 'reject')">Reject</button>
+            ` : escapeHtml(p.rejection_reason || 'Reviewed')}
+          </td>
+        </tr>`).join('') : '<tr><td colspan="7" class="muted">No payment proofs submitted yet.</td></tr>';
+      document.getElementById('paymentRows').innerHTML = rows;
+    }
+
+    async function loadUsers() {
+      const data = await api('/api/admin/users');
+      const rows = data.data.map((u) => `
+        <tr>
+          <td><strong>${escapeHtml(u.full_name)}</strong></td>
+          <td>${escapeHtml(u.email)}</td>
+          <td>${u.profile_completed ? statusBadge('active') : statusBadge('pending')}</td>
+          <td>${u.contact_verified ? statusBadge('active') : statusBadge('pending')}</td>
+          <td>${u.entitlement.active ? statusBadge('active') : statusBadge('expired')}</td>
+          <td>${u.entitlement.active ? `${u.entitlement.used}/${u.entitlement.limit}` : '—'}</td>
+        </tr>`).join('');
+      document.getElementById('userRows').innerHTML = rows;
+    }
+
+    async function reviewPayment(id, action) {
+      let body = {};
+      if (action === 'reject') {
+        const reason = window.prompt('Reason for rejection:', 'Screenshot or UPI reference could not be verified.');
+        if (!reason) return;
+        body.reason = reason;
+      }
+      try {
+        const data = await api(`/api/admin/payments/${encodeURIComponent(id)}/${action}`, {
+          method: 'POST',
+          body
+        });
+        notify(data.message, 'success');
+        await refreshAll();
+      } catch (err) {
+        notify(err.message, 'error');
+      }
+    }
+
+    async function refreshAll() {
+      await loadOverview();
+      await loadPayments();
+      await loadUsers();
+    }
+
+    (async () => {
+      const user = await requireMe();
+      if (!user) return;
+      if (user.role !== 'admin') {
+        window.location.replace('/dashboard.html');
+        return;
+      }
+      renderNav(user, 'admin');
+      document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+      try {
+        await refreshAll();
+      } catch (err) {
+        notify(err.message, 'error');
+      }
+    })();
+
+    window.reviewPayment = reviewPayment;
+  </script>
+</body>
+</html>

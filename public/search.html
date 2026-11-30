@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Member search</h1>
+      <p>Browse bios freely after registration. Contact details require an active subscription.</p>
+    </div>
+
+    <div id="pageError" class="alert error hidden"></div>
+
+    <section class="card">
+      <div class="grid cols-3">
+        <div class="field">
+          <label>Gender</label>
+          <select id="genderFilter"><option value="">All</option><option value="Female">Female</option><option value="Male">Male</option></select>
+        </div>
+        <div class="field"><label>Search name, city, caste, profession</label><input id="queryFilter" placeholder="e.g. Pune or CA"></div>
+        <div class="field" style="display:flex; align-items:end">
+          <button class="btn secondary" id="filterBtn" type="button" style="width:100%">Apply filters</button>
+        </div>
+      </div>
+      <div id="entitlementLine" class="muted small"></div>
+    </section>
+
+    <div id="results" class="member-grid" style="margin-top:18px"></div>
+    <div id="empty" class="alert info hidden">No members matched these filters.</div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    let currentEntitlement = null;
+
+    function memberCard(member) {
+      return `
+        <article class="member-card">
+          <div class="member-top">
+            ${member.photos && member.photos.length
+              ? `<img class="card-photo" src="${member.photos[0].url}" alt="${escapeHtml(member.full_name)}">`
+              : `<div class="avatar">${escapeHtml(initials(member.full_name))}</div>`}
+            <div>
+              <div class="member-name">${escapeHtml(member.full_name)}</div>
+              <div class="member-meta">${escapeHtml(member.age)} · ${escapeHtml(member.gender)} · ${escapeHtml(member.location)}</div>
+            </div>
+          </div>
+          <div class="member-meta" style="margin-top:12px">
+            ${escapeHtml(member.education)} · ${escapeHtml(member.occupation)}<br>
+            ${escapeHtml(member.sub_caste)}
+          </div>
+          <div class="member-about">${escapeHtml(member.about)}</div>
+          <div class="member-actions">
+            <button class="btn small secondary" type="button" onclick="toggleBio(this)">Show bio</button>
+            <button class="btn small" type="button" onclick="revealContact('${escapeHtml(member.id)}', this)">Reveal contact</button>
+          </div>
+          <div class="bio-detail hidden muted small" style="margin-top:10px">
+            <strong>About:</strong> ${escapeHtml(member.about)}<br>
+            <strong>Diet:</strong> ${escapeHtml(member.diet)} · <strong>Mother tongue:</strong> ${escapeHtml(member.mother_tongue)}<br>
+            <strong>Income:</strong> ${escapeHtml(member.annual_income)}
+          </div>
+          <div class="contact-slot"></div>
+        </article>`;
+    }
+
+    function toggleBio(button) {
+      const detail = button.closest('.member-card').querySelector('.bio-detail');
+      detail.classList.toggle('hidden');
+      button.textContent = detail.classList.contains('hidden') ? 'Show bio' : 'Hide bio';
+    }
+
+    async function revealContact(id, button) {
+      const slot = button.closest('.member-card').querySelector('.contact-slot');
+      button.disabled = true;
+      try {
+        const data = await api(`/api/members/${encodeURIComponent(id)}/reveal`, { method: 'POST' });
+        currentEntitlement = data.entitlement;
+        updateEntitlementLine();
+        if (!data.contact) {
+          slot.innerHTML = `<div class="alert warn" style="margin:12px 0 0">${escapeHtml(data.message)}</div>`;
+          return;
+        }
+        slot.innerHTML = `
+          <div class="contact-box">
+            <div><strong>Phone:</strong> ${escapeHtml(data.contact.phone)}</div>
+            <div><strong>Email:</strong> ${escapeHtml(data.contact.email)}</div>
+            <div><strong>Guardian:</strong> ${escapeHtml(data.contact.guardian_contact)}</div>
+          </div>`;
+        button.textContent = 'Contact revealed';
+      } catch (err) {
+        if (err.code === 'NO_SUBSCRIPTION' || err.code === 'LIMIT_REACHED') {
+          slot.innerHTML = `<div class="alert warn" style="margin:12px 0 0">${escapeHtml(err.message)} <a href="/payment.html">Manage subscription →</a></div>`;
+        } else {
+          slot.innerHTML = `<div class="alert error" style="margin:12px 0 0">${escapeHtml(err.message)}</div>`;
+        }
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function updateEntitlementLine() {
+      const el = document.getElementById('entitlementLine');
+      if (!currentEntitlement) return;
+      el.innerHTML = currentEntitlement.active
+        ? `Your plan: <strong>${currentEntitlement.remaining} of ${currentEntitlement.limit}</strong> reveals left, ${currentEntitlement.days_remaining} days remaining.`
+        : `No active plan. <a href="/payment.html">Submit payment proof →</a>`;
+    }
+
+    async function loadMembers() {
+      const params = new URLSearchParams();
+      const gender = document.getElementById('genderFilter').value;
+      const query = document.getElementById('queryFilter').value.trim();
+      if (gender) params.set('gender', gender);
+      if (query) params.set('query', query);
+
+      try {
+        const data = await api(`/api/members?${params.toString()}`);
+        currentEntitlement = data.entitlement;
+        updateEntitlementLine();
+        document.getElementById('results').innerHTML = data.data.map(memberCard).join('');
+        document.getElementById('empty').classList.toggle('hidden', data.data.length > 0);
+      } catch (err) {
+        const box = document.getElementById('pageError');
+        box.textContent = err.message;
+        box.classList.remove('hidden');
+      }
+    }
+
+    (async () => {
+      const user = await requireMe();
+      if (!user) return;
+      renderNav(user, 'search');
+      document.getElementById('filterBtn').addEventListener('click', loadMembers);
+      document.getElementById('queryFilter').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadMembers();
+      });
+      await loadMembers();
+    })();
+
+    window.revealContact = revealContact;
+    window.toggleBio = toggleBio;
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "livepartner-matrimony-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Locally runnable matrimony reference implementation with server-side auth, UPI proof approval and 75/90 entitlement rules.",
+  "scripts": {
+    "start": "node server.js",
+    "smoke": "node smoke-test.js",
+    "check": "node --check server.js && node --check smoke-test.js && node --check public/app.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

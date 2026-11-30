@@ -2,10 +2,9 @@
 node_modules/
 package-lock.json
 
-# Database data & WAL
-server/postgres_data/
-*.sqlite
-*.db
+# Local runtime data and uploaded payment proofs
+data/
+uploads/
 
 # Environment Variables
 .env

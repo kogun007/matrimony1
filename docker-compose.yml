@@ -1,0 +1,23 @@
+# Easiest live setup: docker compose up -d --build
+# Copy .env.example to .env first and set a long admin password.
+services:
+  matrimony:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      # Optional product rules (defaults shown):
+      # MATRIMONY_PRICE: 999
+      # MATRIMONY_SUBSCRIPTION_DAYS: 90
+      # MATRIMONY_REVEAL_LIMIT: 75
+    volumes:
+      - matrimony-data:/app/data
+      - matrimony-uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  matrimony-data:
+  matrimony-uploads:

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recent reveals · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Recently revealed contacts</h1>
+      <p>Only profiles whose contact details you unlocked are listed here.</p>
+    </div>
+    <div id="pageError" class="alert error hidden"></div>
+    <div id="list" class="member-grid"></div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    (async () => {
+      const user = await requireMe();
+      if (!user) return;
+      renderNav(user, 'recent');
+      try {
+        const data = await api('/api/recent');
+        document.getElementById('list').innerHTML = data.data.length
+          ? data.data.map((item) => `
+              <article class="member-card">
+                <div class="member-top">
+                  <div class="avatar">${escapeHtml(initials(item.full_name))}</div>
+                  <div>
+                    <div class="member-name">${escapeHtml(item.full_name)}</div>
+                    <div class="member-meta">${escapeHtml(item.location)}</div>
+                  </div>
+                </div>
+                <div class="contact-box">
+                  <div><strong>Phone:</strong> ${escapeHtml(item.contact.phone)}</div>
+                  <div><strong>Email:</strong> ${escapeHtml(item.contact.email)}</div>
+                  <div><strong>Guardian:</strong> ${escapeHtml(item.contact.guardian_contact)}</div>
+                </div>
+                <div class="muted small" style="margin-top:10px">Revealed ${niceDate(item.revealed_at)}</div>
+              </article>`).join('')
+          : '<div class="alert info">No contact details revealed yet. <a href="/search.html">Search members →</a></div>';
+      } catch (err) {
+        const box = document.getElementById('pageError');
+        box.textContent = err.message;
+        box.classList.remove('hidden');
+      }
+    })();
+  </script>
+</body>
+</html>

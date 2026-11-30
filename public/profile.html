@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>My Profile</h1>
+      <p>Bio details are visible to registered members. Contact fields unlock after payment approval.</p>
+    </div>
+
+    <div id="message" class="alert hidden"></div>
+
+    <form id="profileForm">
+      <section class="card">
+        <div class="card-title"><h3>Basic details</h3><span id="planBadge"></span></div>
+        <div class="grid cols-3">
+          <div class="field"><label>Full name</label><input id="full_name"></div>
+          <div class="field">
+            <label>Gender</label>
+            <select id="gender"><option value="">Select</option><option>Male</option><option>Female</option></select>
+          </div>
+          <div class="field"><label>Age</label><input id="age" type="number" min="18" max="80"></div>
+          <div class="field"><label>Sub-caste</label><input id="sub_caste"></div>
+          <div class="field"><label>Location</label><input id="location"></div>
+          <div class="field"><label>Marital status</label><input id="marital_status"></div>
+          <div class="field"><label>Mother tongue</label><input id="mother_tongue"></div>
+          <div class="field"><label>Diet</label><input id="diet"></div>
+          <div class="field"><label>Qualification</label><input id="education"></div>
+          <div class="field"><label>Occupation</label><input id="occupation"></div>
+          <div class="field"><label>Company</label><input id="company"></div>
+          <div class="field"><label>Annual income</label><input id="annual_income"></div>
+        </div>
+        <div class="field"><label>About me</label><textarea id="about"></textarea></div>
+        <div class="grid cols-2">
+          <div class="field"><label>Preferred age</label><input id="pref_age"></div>
+          <div class="field">
+            <label>Preferred partner gender</label>
+            <select id="pref_gender"><option value="">Any</option><option>Female</option><option>Male</option></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="margin-top:18px">
+        <div class="card-title"><h3>Contact details</h3><span id="contactBadge"></span></div>
+        <div id="contactLock" class="locked-note hidden">
+          Contact fields are locked until an admin approves your UPI payment proof.
+          <a href="/payment.html">Submit payment proof →</a>
+        </div>
+        <div class="grid cols-3">
+          <div class="field"><label>Phone</label><input id="phone" class="contact-field"></div>
+          <div class="field"><label>Email</label><input id="email" class="contact-field"></div>
+          <div class="field"><label>Guardian / parent contact</label><input id="guardian_contact" class="contact-field"></div>
+        </div>
+      </section>
+
+      <!-- Photo count and size limit are set by MAX_PHOTOS / MAX_PHOTO_BYTES on the server. -->
+      <section class="card" style="margin-top:18px">
+        <div class="card-title">
+          <h3>Profile photos</h3>
+          <span id="photoBadge" class="badge">0 / 3 uploaded</span>
+        </div>
+        <p class="muted small">Add up to 3 photos. Each image must be PNG, JPG or WEBP and under 4 MB.</p>
+        <div id="photoSlots" class="photo-grid"></div>
+        <div class="field" style="max-width:420px; margin-top:14px">
+          <label for="photoInput">Add a photo</label>
+          <input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp">
+        </div>
+      </section>
+
+      <div style="margin-top:18px">
+        <button class="btn" type="submit">Save profile</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    const fields = [
+      'full_name', 'gender', 'age', 'sub_caste', 'location', 'marital_status',
+      'mother_tongue', 'diet', 'education', 'occupation', 'company', 'annual_income',
+      'about', 'pref_age', 'pref_gender', 'phone', 'email', 'guardian_contact'
+    ];
+
+    function message(text, kind) {
+      const box = document.getElementById('message');
+      box.textContent = text;
+      box.className = `alert ${kind}`;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read that image.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPhotos(photos) {
+      const list = Array.isArray(photos) ? photos : [];
+      document.getElementById('photoBadge').textContent = `${list.length} / 3 uploaded`;
+      const input = document.getElementById('photoInput');
+      input.disabled = list.length >= 3;
+
+      document.getElementById('photoSlots').innerHTML = list.length
+        ? list.map((photo, index) => `
+            <div class="photo-slot">
+              <img src="${photo.url}" alt="Profile photo ${index + 1}">
+              <button type="button" class="btn small danger" onclick="removePhoto('${escapeHtml(photo.id)}')">Remove</button>
+            </div>`).join('')
+        : '<div class="muted small">No photos added yet.</div>';
+    }
+
+    async function removePhoto(id) {
+      try {
+        const data = await api(`/api/profile/photos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        renderPhotos(data.photos);
+        message(data.message, 'success');
+      } catch (err) {
+        message(err.message, 'error');
+      }
+    }
+
+    (async () => {
+      try {
+        const user = await requireMe();
+        if (!user) return;
+        renderNav(user, 'profile');
+
+        const data = await api('/api/profile');
+        const profile = data.profile || {};
+        const ent = data.entitlement;
+        document.getElementById('planBadge').innerHTML = entitlementBadge(ent);
+        renderPhotos(profile.photos);
+
+        document.getElementById('photoInput').addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          try {
+            const imageData = await readFileAsDataUrl(file);
+            const result = await api('/api/profile/photos', { method: 'POST', body: { imageData } });
+            renderPhotos(result.photos);
+            message(result.message, 'success');
+          } catch (err) {
+            message(err.message, 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+
+        for (const key of fields) {
+          const el = document.getElementById(key);
+          if (el) el.value = profile[key] || (key === 'full_name' ? user.full_name : '') || '';
+        }
+
+        if (ent.active) {
+          document.getElementById('contactBadge').innerHTML = '<span class="badge active">Unlocked</span>';
+        } else {
+          document.getElementById('contactBadge').innerHTML = '<span class="badge expired">Locked</span>';
+          document.getElementById('contactLock').classList.remove('hidden');
+          document.querySelectorAll('.contact-field').forEach((el) => { el.disabled = true; });
+        }
+
+        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const payload = {};
+          for (const key of fields) {
+            const el = document.getElementById(key);
+            if (el && !el.disabled) payload[key] = el.value.trim();
+          }
+          try {
+            const result = await api('/api/profile', { method: 'POST', body: payload });
+            message(result.message, 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } catch (err) {
+            message(err.message, 'error');
+          }
+        });
+      } catch (err) {
+        message(err.message, 'error');
+      }
+    })();
+
+    window.removePhoto = removePhoto;
+  </script>
+</body>
+</html>

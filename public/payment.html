@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subscription · Matrimony</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar" id="nav"></header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <h1>Subscription & UPI proof</h1>
+      <p>Manual UPI flow: submit the screenshot, admin verifies it, then your subscription starts.</p>
+    </div>
+
+    <div id="message" class="alert hidden"></div>
+
+    <div class="grid cols-2">
+      <section class="card">
+        <div class="card-title"><h3>Current entitlement</h3><span id="planBadge"></span></div>
+        <div id="planDetails"></div>
+      </section>
+
+      <section class="card">
+        <h3>Submit payment proof</h3>
+        <div class="alert info">
+          Pay <span id="priceText">₹999</span> through your UPI scanner, then upload the screenshot and the UPI transaction reference.
+        </div>
+        <!-- The amount comes from /api/config. Change MATRIMONY_PRICE on the server. -->
+        <form id="proofForm">
+          <div class="field"><label>Amount paid (₹)</label><input id="amount" type="number" min="1" required></div>
+          <div class="field"><label>UPI transaction reference</label><input id="upi_ref" required placeholder="e.g. 412345678901"></div>
+          <div class="field"><label>Payment screenshot</label><input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp" required></div>
+          <button class="btn" type="submit" style="width:100%">Submit for admin approval</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:18px">
+      <div class="card-title"><h3>Your submissions</h3><button class="btn small secondary" id="refreshBtn" type="button">Refresh</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Submitted</th><th>Amount</th><th>UPI ref</th><th>Status</th><th>Note</th></tr></thead>
+          <tbody id="proofRows"><tr><td colspan="5" class="muted">No submissions yet.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    function statusBadge(status) {
+      const cls = status === 'approved' ? 'active' : status === 'pending' ? 'pending' : 'expired';
+      return `<span class="badge ${cls}">${escapeHtml(status)}</span>`;
+    }
+
+    function notify(text, kind) {
+      const box = document.getElementById('message');
+      box.textContent = text;
+      box.className = `alert ${kind}`;
+    }
+
+    async function loadEntitlement() {
+      const data = await api('/api/entitlement');
+      const ent = data.entitlement;
+      document.getElementById('planBadge').innerHTML = entitlementBadge(ent);
+      document.getElementById('planDetails').innerHTML = ent.active
+        ? `<p><strong>Active</strong> from ${niceDate(ent.starts_at)} to ${niceDate(ent.ends_at)}.</p>
+           <p>${ent.used} of ${ent.limit} profile reveals used; ${ent.days_remaining} days left.</p>
+           <p class="muted">After approval you can add your own contact details on the Profile page.</p>`
+        : `<div class="alert warn">${escapeHtml(ent.reason)}</div>`;
+    }
+
+    async function loadProofs() {
+      const data = await api('/api/payments/mine');
+      const rows = data.data.length
+        ? data.data.map((p) => `
+            <tr>
+              <td>${niceDate(p.submitted_at)}</td>
+              <td>₹${escapeHtml(p.amount)}</td>
+              <td>${escapeHtml(p.upi_ref)}</td>
+              <td>${statusBadge(p.status)}</td>
+              <td>${escapeHtml(p.rejection_reason || (p.reviewed_at ? 'Reviewed by admin' : 'Awaiting admin review'))}</td>
+            </tr>`).join('')
+        : '<tr><td colspan="5" class="muted">No submissions yet.</td></tr>';
+      document.getElementById('proofRows').innerHTML = rows;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read screenshot.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    (async () => {
+      const user = await requireMe();
+      if (!user) return;
+      renderNav(user, 'payment');
+
+      await loadConfig();
+      document.getElementById('priceText').textContent = `₹${appConfig.price}`;
+      document.getElementById('amount').value = appConfig.price;
+
+      try {
+        await loadEntitlement();
+        await loadProofs();
+      } catch (err) {
+        notify(err.message, 'error');
+      }
+
+      document.getElementById('refreshBtn').addEventListener('click', async () => {
+        try {
+          await loadEntitlement();
+          await loadProofs();
+        } catch (err) {
+          notify(err.message, 'error');
+        }
+      });
+
+      document.getElementById('proofForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const button = e.target.querySelector('button');
+        button.disabled = true;
+        try {
+          const file = document.getElementById('screenshot').files[0];
+          if (!file) throw new Error('Choose a screenshot.');
+          const imageData = await readFileAsDataUrl(file);
+          await api('/api/payments/proof', {
+            method: 'POST',
+            body: {
+              amount: Number(document.getElementById('amount').value),
+              upi_ref: document.getElementById('upi_ref').value.trim(),
+              imageData
+            }
+          });
+          e.target.reset();
+          document.getElementById('amount').value = appConfig.price;
+          notify('Proof submitted. Ask the admin to approve it, then refresh this page.', 'success');
+          await loadProofs();
+        } catch (err) {
+          notify(err.message, 'error');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

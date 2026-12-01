@@ -1,0 +1,149 @@
+MATRIMONY PROJECT — PROMPT PACK
+From idea -> spec -> code -> tests -> docs -> Figma chart -> GitHub
+
+Use these prompts in order. Each block is copy/paste ready. Replace [BRACKETS] if needed.
+
+
+PROMPT 1 — Start from the idea
+--------------------------------
+"Build a small, locally testable matrimony web app for about 1000 users with the lowest practical hosting cost. Requirements: registration/login before any member data is visible, dashboard after registration, member bios only until payment is approved, contacts hidden until a manual UPI screenshot is approved by an admin, after approval members can add their own contact details and reveal up to 75 unique profiles, subscription expires 90 days from approval, no chat and no messaging. Restate the requirements back to me and ask only the questions that genuinely block the build. Do not start coding yet."
+
+
+PROMPT 2 — Lock scope and non-goals
+------------------------------------
+"Write a one-page product spec for the app above. Include: user roles (member, admin), the exact entitlement rules (75 unique reveals, 90 days from approval), privacy rules (never return phone/email/guardian in public member lists), and explicit non-goals: no payment gateway, no webhooks, no auto-renew, no chat, no client-side enforcement, no localStorage trust. End with a short acceptance checklist."
+
+
+PROMPT 3 — Choose the stack
+---------------------------
+"Use Node.js 22 with only built-in modules. No npm dependencies, no framework, no build step. Serve static HTML/CSS/JS from a public/ folder and all rules from a single server.js. Store data locally in data/store.json and private uploads in uploads/. This must run with just: npm start. Explain briefly why this fits ~1000 users and one small container."
+
+
+PROMPT 4 — Define the data model
+--------------------------------
+"Define the JSON store shape for: users, sessions, profiles, subscriptions, payment proofs, reveals, and an audit log. Use stable IDs, ISO timestamps, scrypt password hashes, and never store plain passwords. Include fields needed to enforce 90-day expiry and 75 unique reveals. Output the model as a short annotated JSON example."
+
+
+PROMPT 5 — Design the API surface
+---------------------------------
+"List every HTTP route the app needs, grouped by public, member, and admin. Include: /api/health, /api/config, /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/me, /api/profile, /api/profile/photos, /api/entitlement, /api/members, /api/members/:id/reveal, /api/recent, /api/payments/proof, /api/payments/mine, /api/admin/overview, /api/admin/payments, /api/admin/payments/:id/proof, /api/admin/payments/:id/approve, /api/admin/payments/:id/reject, /api/admin/users, /api/photos/:file. State the method, auth requirement, and response shape for each. No chat routes."
+
+
+PROMPT 6 — Authentication and sessions
+--------------------------------------
+"Implement email/password registration and login with scrypt hashing and a random salt. Create an HttpOnly, SameSite=Lax session cookie stored server-side. Never trust a client-supplied user id header. Add requireMember(), requireAdmin(), and requireCompletedProfile() helpers. Add logout and /api/auth/me."
+
+
+PROMPT 7 — Registration to dashboard flow
+------------------------------------------
+"After registration, redirect to dashboard.html. Protected pages must redirect to login.html when there is no valid session. The dashboard must show plan status (none, pending, active, expired), days remaining, and reveals remaining. Keep the copy quiet and factual."
+
+
+PROMPT 8 — Profile and privacy
+------------------------------
+"Build profile.html with bio fields (age, city, community, education, work, about, guardian/contact fields) but clearly lock contact fields until payment approval. Allow up to 3 photos per member, 4 MB each, uploaded as data URLs, saved privately under uploads/photos/, and served only through /api/photos/:file to signed-in users. Add a remove-photo action."
+
+
+PROMPT 9 — Search without leaking contacts
+-------------------------------------------
+"Build search.html and /api/members. Return bios only: name/initials, age, city, community, education, work, about, and a private photo URL. Never return phone, email, guardian name, or guardian phone. Show a 'Reveal contact' button that is blocked until an active plan exists."
+
+
+PROMPT 10 — UPI proof submission
+--------------------------------
+"Build payment.html with a configurable UPI amount, a UPI reference field, and a screenshot upload. Save the screenshot privately under uploads/ and create a payment proof with status 'pending'. Do not integrate any gateway, webhook, auto-renew, or polling. Show clear 'pending admin approval' state."
+
+
+PROMPT 11 — Admin review
+------------------------
+"Build admin.html and all /api/admin/* routes. Admin can see overview counts, the payment queue with private proof images, approve or reject a proof, and list users. Approving sets subscription start = now and end = now + configured days. Rejecting keeps the member unpaid. Every admin action writes an audit entry."
+
+
+PROMPT 12 — Entitlement rules
+-----------------------------
+"Implement entitlementFor(userId) and /api/entitlement. A member may reveal contacts only if their latest proof is approved, the subscription end date is in the future, and their reveal count is below the configured limit. Count unique revealed profile IDs only; revealing the same person twice must not consume quota. Start the 90-day clock on approval, not on submission."
+
+
+PROMPT 13 — Recent reveals
+--------------------------
+"Build recent.html and /api/recent. Show only profiles whose contacts the signed-in member has already revealed. Never show locked contacts here. Include a subtle note explaining that repeat views are free."
+
+
+PROMPT 14 — Explicitly remove communication
+-------------------------------------------
+"Confirm there are no chat, message, DM, or notification routes, buttons, or storage fields. If any exist, remove them. Add a short comment in the README stating that the app intentionally has no chat."
+
+
+PROMPT 15 — Config instead of hardcoding
+-----------------------------------------
+"Add environment variables: IS_PRODUCTION, HOST, PORT, MATRIMONY_PRICE, MATRIMONY_SUBSCRIPTION_DAYS, MATRIMONY_REVEAL_LIMIT, ADMIN_EMAIL, ADMIN_PASSWORD, MATRIMONY_DATA_DIR, MATRIMONY_UPLOAD_DIR. Expose public values through /api/config so pages never hardcode price, days, or reveal limit. Make cookies Secure automatically when the request is behind HTTPS."
+
+
+PROMPT 16 — Local demo vs production
+-------------------------------------
+"In local mode, seed a demo member (demo@example.com / Demo@123), an admin (admin@local.test / Admin@123), and a handful of sample profiles with Member@123. In production mode, seed only the admin from ADMIN_EMAIL / ADMIN_PASSWORD; if missing, generate one password, print it once in the logs, and never show it in the UI or commit it."
+
+
+PROMPT 17 — Subtle UI direction
+-------------------------------
+"Style the app quietly: no emoji, no gradients, no flashy cards. Use a subtle Hindu wedding palette: near-white base, muted sindoor red, turmeric gold accents, and soft saffron only in notices. Put all colours at the top of public/styles.css as CSS variables. Keep typography and spacing calm and readable."
+
+
+PROMPT 18 —Guidance comments
+----------------------------
+"Add short comments where a future user would need guidance: config variables, entitlement rules, admin approval, private uploads, and where local data lives. Do not over-comment obvious code. Keep README steps beginner-friendly."
+
+
+PROMPT 19 — Automated smoke test
+--------------------------------
+"Create smoke-test.js that starts an isolated temporary server on its own port and tests: syntax/config, auth, profile photos max 3, paywall, admin approval, 90-day plan, contact unlock, repeat reveal no quota cost, and the 75-reveal limit. It must never touch the real data/ or uploads/ folders. Print one clear success line."
+
+
+PROMPT 20 — Package scripts
+---------------------------
+"Add package.json with scripts: start = node server.js, smoke = node smoke-test.js, check = node --check server.js && node --check smoke-test.js && node --check public/app.js. Set engines.node to >=22.0.0. No dependencies."
+
+
+PROMPT 21 — Pick a safe local port
+----------------------------------
+"Choose a free default local port so unrelated dev servers do not collide. If 3000/3001 are occupied, use 4100 and document how to override with PORT. Make sure the printed startup URL matches the real port."
+
+
+PROMPT 22 — Docker and live deployment
+--------------------------------------
+"Add Dockerfile, docker-compose.yml, .dockerignore, and .env.example. Use one Node container with two persistent named volumes: one for data/store.json and one for uploads/. Add graceful shutdown. Write DEPLOY.md with: local run, test, production env, HTTPS note, backup note, and the future path to Postgres/D1 + S3/R2 if multiple instances are needed."
+
+
+PROMPT 23 — CI
+--------------
+"Add a GitHub Actions workflow that runs npm run check, npm run smoke, and docker build on push/PR. Keep it minimal; no deploy secrets unless I provide them."
+
+
+PROMPT 24 — Documentation
+-------------------------
+"Write README.md with quick start, demo accounts, manual flow checklist, project structure, rules table, and live deployment pointer. Write DEPLOY.md as the short production guide. Keep both calm and practical, not marketing copy."
+
+
+PROMPT 25 — Flow chart for Figma
+--------------------------------
+"Create a Mermaid source file and a Figma-importable SVG flow chart of the whole project. List every component: all public pages, app.js/styles.css, every API group, the entitlement gate, data/store.json, uploads, Docker/Compose/env/Deploy files, smoke test and CI. Use solid arrows for requests and dashed arrows for rules/ops. Use colours matching styles.css. Add a short docs/README.md with Figma import steps."
+
+
+PROMPT 26 — Verify everything
+-----------------------------
+"Run npm run check and npm run smoke. Verify /api/config and /api/health in local mode and in production mode. Confirm demo accounts fail in production, admin login works, and cookies include Secure behind HTTPS. Report pass/fail clearly."
+
+
+PROMPT 27 — Git handoff
+-----------------------
+"Show git status, add all intended files, commit with a clear message, and push to origin/main using the GitHub account that has write access. Then switch the active GitHub account back to the original one and confirm the working tree is clean."
+
+
+PROMPT 28 — Export this prompt set to a text file
+--------------------------------------------------
+"Write all of the above prompts, in order, into a plain text file named docs/prompts.txt. Keep the numbering and the copy/paste quotes. Add a one-line note at the top explaining that the prompts are meant to be used sequentially."
+
+
+OPTIONAL ONE-SHOT MASTER PROMPT
+-------------------------------
+"If you only want one prompt: 'Using prompts 1 through 26 as the specification, build the complete matrimony project in this folder. Enforce every rule on the server, keep the UI subtle, make it run locally with npm start, add tests and deployment docs, then list any assumptions you made.'"

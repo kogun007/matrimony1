@@ -1,0 +1,290 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1160" viewBox="0 0 1680 1160" role="img" aria-label="Matrimony project flow with all client, server, storage and operations components">
+  <title>Matrimony · project flow</title>
+  <desc>Figma-importable flow chart of the client pages, server API groups, rules, storage and deployment files.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#a12d2a"/>
+    </marker>
+    <marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c49a3f"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1160" fill="#fbfaf8"/>
+
+  <g id="header" font-family="Arial, Helvetica, sans-serif">
+    <text x="50" y="50" font-size="28" font-weight="700" fill="#a12d2a">Matrimony · project flow</text>
+    <text x="50" y="76" font-size="14" fill="#6f6a66">All pages, server routes, rules, storage and ops. Drag this SVG into Figma to edit it as layers.</text>
+
+    <g id="legend">
+      <line x1="1280" y1="44" x2="1320" y2="44" stroke="#a12d2a" stroke-width="1.8" marker-end="url(#arrow)"/>
+      <text x="1330" y="49" font-size="13" fill="#6f6a66">request</text>
+      <line x1="1280" y1="70" x2="1320" y2="70" stroke="#c49a3f" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+      <text x="1330" y="75" font-size="13" fill="#6f6a66">rule / ops</text>
+    </g>
+  </g>
+
+  <g id="columns" font-family="Arial, Helvetica, sans-serif">
+    <rect x="50" y="110" width="370" height="980" rx="14" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+    <rect x="50" y="110" width="370" height="4" rx="2" fill="#c49a3f" opacity="0.55"/>
+    <text x="70" y="140" font-size="13" font-weight="700" fill="#c49a3f">CLIENT · public/</text>
+
+    <rect x="480" y="110" width="720" height="980" rx="14" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+    <rect x="480" y="110" width="720" height="4" rx="2" fill="#c49a3f" opacity="0.55"/>
+    <text x="500" y="140" font-size="13" font-weight="700" fill="#c49a3f">SERVER · server.js</text>
+
+    <rect x="1260" y="110" width="370" height="980" rx="14" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+    <rect x="1260" y="110" width="370" height="4" rx="2" fill="#c49a3f" opacity="0.55"/>
+    <text x="1280" y="140" font-size="13" font-weight="700" fill="#c49a3f">STORAGE / OPS</text>
+  </g>
+
+  <g id="connections" fill="none" stroke="#a12d2a" stroke-width="1.6" stroke-linejoin="round" opacity="0.86">
+    <path d="M400 193 H440 V266 H500"/>
+    <path d="M1180 266 H1230 V217 H1280"/>
+    <path d="M500 280 H440 V266 H400"/>
+    <path d="M235 294 V311"/>
+    <path d="M400 343 H440 V347 H500"/>
+    <path d="M235 375 V392"/>
+    <path d="M400 420 H460 V422 H500"/>
+    <path d="M400 432 H470 V493 H500"/>
+    <path d="M400 493 H450 V789 H500"/>
+    <path d="M690 570 H440 V493 H400"/>
+    <path d="M840 521 V538"/>
+    <path d="M840 602 V692"/>
+    <path d="M500 718 H440 V566 H400"/>
+    <path d="M400 639 H460 V866 H500"/>
+    <path d="M1180 347 H1210 V205 H1280"/>
+    <path d="M1180 359 H1230 V318 H1280"/>
+    <path d="M1280 318 H1230 V941 H1180"/>
+    <path d="M500 941 H430 V363 H400"/>
+    <path d="M1180 422 H1230 V240 H1280"/>
+    <path d="M1180 866 H1230 V250 H1280"/>
+
+    <path d="M840 619 V602" stroke="#c49a3f" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+    <path d="M1180 850 H1230 V570 H990" stroke="#c49a3f" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+    <path d="M1280 492 H1230 V1010 H1180" stroke="#c49a3f" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+    <path d="M500 191 H430 V716 H400" stroke="#c49a3f" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+    <path d="M500 1010 H460 V193 H400" stroke="#c49a3f" stroke-dasharray="5 4" marker-end="url(#arrow-gold)"/>
+  </g>
+
+  <g id="connection-labels" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#6f6a66">
+    <rect x="842" y="632" width="28" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="847" y="644">yes</text>
+
+    <rect x="508" y="550" width="24" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="513" y="562">no</text>
+
+    <rect x="846" y="604" width="68" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="850" y="616">consulted</text>
+
+    <rect x="1190" y="684" width="60" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="1194" y="696">activates</text>
+
+    <rect x="1234" y="752" width="54" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="1238" y="764">deploys</text>
+
+    <rect x="462" y="752" width="46" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="466" y="764">serves</text>
+
+    <rect x="432" y="430" width="40" height="16" rx="3" fill="#fbfaf8"/>
+    <text x="436" y="442">reads</text>
+  </g>
+
+  <g id="nodes" font-family="Arial, Helvetica, sans-serif">
+    <g id="client-nodes">
+      <g id="node-login">
+        <rect x="70" y="165" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="165" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="188" font-size="14" font-weight="700" fill="#2f2a28">login.html</text>
+        <text x="84" y="207" font-size="12.5" fill="#6f6a66">sign in · register</text>
+      </g>
+
+      <g id="node-dashboard">
+        <rect x="70" y="238" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="238" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="261" font-size="14" font-weight="700" fill="#2f2a28">dashboard.html</text>
+        <text x="84" y="280" font-size="12.5" fill="#6f6a66">account + plan status</text>
+      </g>
+
+      <g id="node-profile">
+        <rect x="70" y="311" width="330" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="311" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="334" font-size="14" font-weight="700" fill="#2f2a28">profile.html</text>
+        <text x="84" y="353" font-size="12.5" fill="#6f6a66">bio · up to 3 photos</text>
+        <text x="84" y="369" font-size="12.5" fill="#6f6a66">contacts locked</text>
+      </g>
+
+      <g id="node-search">
+        <rect x="70" y="392" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="392" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="415" font-size="14" font-weight="700" fill="#2f2a28">search.html</text>
+        <text x="84" y="434" font-size="12.5" fill="#6f6a66">member bios · reveal action</text>
+      </g>
+
+      <g id="node-payment">
+        <rect x="70" y="465" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="465" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="488" font-size="14" font-weight="700" fill="#2f2a28">payment.html</text>
+        <text x="84" y="507" font-size="12.5" fill="#6f6a66">UPI reference + screenshot</text>
+      </g>
+
+      <g id="node-recent">
+        <rect x="70" y="538" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="538" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="561" font-size="14" font-weight="700" fill="#2f2a28">recent.html</text>
+        <text x="84" y="580" font-size="12.5" fill="#6f6a66">revealed contacts only</text>
+      </g>
+
+      <g id="node-admin">
+        <rect x="70" y="611" width="330" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="611" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="634" font-size="14" font-weight="700" fill="#2f2a28">admin.html</text>
+        <text x="84" y="653" font-size="12.5" fill="#6f6a66">review queue</text>
+      </g>
+
+      <g id="node-shared-ui">
+        <rect x="70" y="684" width="330" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="70" y="684" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="84" y="707" font-size="14" font-weight="700" fill="#2f2a28">app.js + styles.css</text>
+        <text x="84" y="726" font-size="12.5" fill="#6f6a66">shared API · config</text>
+        <text x="84" y="742" font-size="12.5" fill="#6f6a66">quiet wedding palette</text>
+      </g>
+    </g>
+
+    <g id="server-nodes">
+      <g id="node-health">
+        <rect x="500" y="165" width="680" height="52" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="165" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="187" font-size="14" font-weight="700" fill="#2f2a28">/api/health · /api/config</text>
+        <text x="514" y="205" font-size="12.5" fill="#6f6a66">status + public rules</text>
+      </g>
+
+      <g id="node-auth">
+        <rect x="500" y="234" width="680" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="234" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="257" font-size="14" font-weight="700" fill="#2f2a28">/api/auth/register · login · logout · me</text>
+        <text x="514" y="276" font-size="12.5" fill="#6f6a66">scrypt password hashing</text>
+        <text x="514" y="292" font-size="12.5" fill="#6f6a66">HttpOnly session cookie</text>
+      </g>
+
+      <g id="node-profile-api">
+        <rect x="500" y="315" width="680" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="315" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="338" font-size="14" font-weight="700" fill="#2f2a28">/api/profile · /api/profile/photos</text>
+        <text x="514" y="357" font-size="12.5" fill="#6f6a66">save bio · upload / remove photos</text>
+        <text x="514" y="373" font-size="12.5" fill="#6f6a66">max 3 images per member</text>
+      </g>
+
+      <g id="node-members-api">
+        <rect x="500" y="396" width="680" height="52" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="396" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="418" font-size="14" font-weight="700" fill="#2f2a28">/api/members</text>
+        <text x="514" y="436" font-size="12.5" fill="#6f6a66">bios only · no contacts</text>
+      </g>
+
+      <g id="node-reveal-api">
+        <rect x="500" y="465" width="680" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="465" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="488" font-size="14" font-weight="700" fill="#2f2a28">POST /api/members/:id/reveal</text>
+        <text x="514" y="507" font-size="12.5" fill="#6f6a66">unique reveal check</text>
+      </g>
+
+      <g id="node-gate">
+        <path d="M840 538 L990 570 L840 602 L690 570 Z" fill="#fffdfa" stroke="#c49a3f" stroke-width="1.6"/>
+        <text x="840" y="566" text-anchor="middle" font-size="13" font-weight="700" fill="#2f2a28">Active plan?</text>
+        <text x="840" y="584" text-anchor="middle" font-size="12.5" fill="#6f6a66">under 75 reveals?</text>
+      </g>
+
+      <g id="node-entitlement">
+        <rect x="500" y="619" width="680" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="619" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="642" font-size="14" font-weight="700" fill="#2f2a28">/api/entitlement · entitlementFor()</text>
+        <text x="514" y="661" font-size="12.5" fill="#6f6a66">90 days · 75 reveals · expiry</text>
+      </g>
+
+      <g id="node-recent-api">
+        <rect x="500" y="692" width="680" height="52" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="692" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="714" font-size="14" font-weight="700" fill="#2f2a28">/api/recent</text>
+        <text x="514" y="732" font-size="12.5" fill="#6f6a66">revealed contacts only</text>
+      </g>
+
+      <g id="node-payment-api">
+        <rect x="500" y="761" width="680" height="56" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="761" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="784" font-size="14" font-weight="700" fill="#2f2a28">POST /api/payments/proof</text>
+        <text x="514" y="803" font-size="12.5" fill="#6f6a66">GET /api/payments/mine · status pending</text>
+      </g>
+
+      <g id="node-admin-api">
+        <rect x="500" y="834" width="680" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="834" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="857" font-size="14" font-weight="700" fill="#2f2a28">/api/admin/overview · payments · users</text>
+        <text x="514" y="876" font-size="12.5" fill="#6f6a66">proof · approve · reject</text>
+        <text x="514" y="892" font-size="12.5" fill="#6f6a66">manual approval only</text>
+      </g>
+
+      <g id="node-photos-api">
+        <rect x="500" y="915" width="680" height="52" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="915" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="937" font-size="14" font-weight="700" fill="#2f2a28">GET /api/photos/:file</text>
+        <text x="514" y="955" font-size="12.5" fill="#6f6a66">signed-in only</text>
+      </g>
+
+      <g id="node-static">
+        <rect x="500" y="984" width="680" height="52" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="500" y="984" width="680" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="514" y="1006" font-size="14" font-weight="700" fill="#2f2a28">servePage()</text>
+        <text x="514" y="1024" font-size="12.5" fill="#6f6a66">public/*.html</text>
+      </g>
+    </g>
+
+    <g id="storage-nodes">
+      <g id="node-store">
+        <rect x="1280" y="165" width="330" height="104" rx="9" fill="#fdfcf9" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="1280" y="165" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="1294" y="188" font-size="14" font-weight="700" fill="#2f2a28">data/store.json</text>
+        <text x="1294" y="207" font-size="12.5" fill="#6f6a66">users · sessions · profiles</text>
+        <text x="1294" y="226" font-size="12.5" fill="#6f6a66">subscriptions · payments</text>
+        <text x="1294" y="245" font-size="12.5" fill="#6f6a66">reveals · audit</text>
+      </g>
+
+      <g id="node-photo-files">
+        <rect x="1280" y="286" width="330" height="64" rx="9" fill="#fdfcf9" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="1280" y="286" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="1294" y="309" font-size="14" font-weight="700" fill="#2f2a28">uploads/photos/</text>
+        <text x="1294" y="328" font-size="12.5" fill="#6f6a66">max 3 private images</text>
+      </g>
+
+      <g id="node-proof-files">
+        <rect x="1280" y="367" width="330" height="64" rx="9" fill="#fdfcf9" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="1280" y="367" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="1294" y="390" font-size="14" font-weight="700" fill="#2f2a28">uploads/</text>
+        <text x="1294" y="409" font-size="12.5" fill="#6f6a66">private UPI screenshots</text>
+      </g>
+
+      <g id="node-ops">
+        <rect x="1280" y="448" width="330" height="88" rx="9" fill="#fdfcf9" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="1280" y="448" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="1294" y="471" font-size="14" font-weight="700" fill="#2f2a28">Dockerfile · docker-compose.yml</text>
+        <text x="1294" y="490" font-size="12.5" fill="#6f6a66">.env.example · DEPLOY.md</text>
+        <text x="1294" y="509" font-size="12.5" fill="#6f6a66">smoke-test.js · CI workflow</text>
+        <text x="1294" y="526" font-size="12.5" fill="#6f6a66">README.md · package.json</text>
+      </g>
+
+      <g id="node-figma-note">
+        <rect x="1280" y="560" width="330" height="64" rx="9" fill="#ffffff" stroke="#e6e2dd" stroke-width="1.5"/>
+        <rect x="1280" y="560" width="330" height="2" rx="1" fill="#c49a3f" opacity="0.45"/>
+        <text x="1294" y="583" font-size="14" font-weight="700" fill="#2f2a28">Diagram files</text>
+        <text x="1294" y="602" font-size="12.5" fill="#6f6a66">project-flow.svg · project-flow.mmd</text>
+        <text x="1294" y="618" font-size="12.5" fill="#6f6a66">docs/README.md</text>
+      </g>
+    </g>
+  </g>
+
+  <g id="footer" font-family="Arial, Helvetica, sans-serif">
+    <text x="50" y="1120" font-size="12.5" fill="#6f6a66">Solid arrows = app requests · dashed arrows = rules or deployment. Colours match public/styles.css.</text>
+    <text x="50" y="1140" font-size="12.5" fill="#6f6a66">Figma: drag the SVG onto a canvas, then rename layers or edit text as needed.</text>
+  </g>
+</svg>

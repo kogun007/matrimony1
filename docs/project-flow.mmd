@@ -1,0 +1,60 @@
+flowchart LR
+  subgraph CLIENT["Client · public/"]
+    L["login.html<br/>sign in · register"]
+    D["dashboard.html<br/>account + plan status"]
+    P["profile.html<br/>bio · up to 3 photos · contacts locked"]
+    S["search.html<br/>member bios · reveal action"]
+    Pay["payment.html<br/>UPI reference + screenshot"]
+    R["recent.html<br/>revealed contacts only"]
+    A["admin.html<br/>review queue"]
+    UI["app.js + styles.css<br/>shared API · config · quiet palette"]
+  end
+
+  subgraph SERVER["Server · server.js"]
+    Health["/api/health · /api/config<br/>status + public rules"]
+    Auth["/api/auth/register · login · logout · me<br/>scrypt · HttpOnly session"]
+    Prof["/api/profile · /api/profile/photos<br/>DELETE photo route · max 3"]
+    Members["/api/members<br/>bios only, no contacts"]
+    Reveal["POST /api/members/:id/reveal<br/>unique reveal check"]
+    Gate{"Active plan<br/>and fewer than 75 reveals?"}
+    Ent["/api/entitlement · entitlementFor()<br/>90 days · 75 reveals · expiry"]
+    Recent["/api/recent<br/>revealed contacts only"]
+    Proof["POST /api/payments/proof<br/>GET /api/payments/mine · status pending"]
+    Admin["/api/admin/overview · payments · users<br/>proof · approve · reject"]
+    Photos["GET /api/photos/:file<br/>signed-in only"]
+    Static["servePage()<br/>public/*.html"]
+  end
+
+  subgraph STORAGE["Storage / ops"]
+    Store[("data/store.json<br/>users · sessions · profiles<br/>subscriptions · payments<br/>reveals · audit")]
+    PhotoFiles[("uploads/photos/<br/>max 3 private images")]
+    ProofFiles[("uploads/<br/>private UPI screenshots")]
+    Ops["Dockerfile · docker-compose.yml<br/>.env.example · DEPLOY.md<br/>smoke-test.js · CI workflow"]
+  end
+
+  L --> Auth
+  Health -. reads .-> UI
+  Static -. serves .-> L
+  Auth --> Store
+  Auth --> D
+  D --> P
+  P --> Prof
+  P --> S
+  S --> Members
+  Members --> Store
+  S --> Reveal
+  Prof --> Store
+  Prof --> PhotoFiles
+  PhotoFiles --> Photos
+  Photos --> P
+  Reveal --> Gate
+  Gate -- yes --> Recent
+  Recent --> R
+  Gate -- no --> Pay
+  Pay --> Proof
+  Proof --> ProofFiles
+  A --> Admin
+  Admin --> Store
+  Admin -. activates .-> Gate
+  Ent -. consulted by .-> Gate
+  Ops -. deploys .-> Static

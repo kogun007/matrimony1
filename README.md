@@ -96,7 +96,21 @@ smoke-test.js      Automated local end-to-end check
 Dockerfile         Single-container production image
 docker-compose.yml Local production setup with persistent volumes
 DEPLOY.md          Run / test / deploy notes
+docs/              Flow chart, Mermaid source and prompt pack
 ```
+
+## Documentation
+
+| File | What it covers |
+|---|---|
+| [README.md](README.md) | Quick start, demo accounts, manual test flow, rules |
+| [DEPLOY.md](DEPLOY.md) | Local run, tests, production setup, backup notes |
+| [docs/README.md](docs/README.md) | Index for diagrams and prompts |
+| [docs/project-flow.svg](docs/project-flow.svg) | Figma-ready flow chart with every component |
+| [docs/project-flow.mmd](docs/project-flow.mmd) | Editable Mermaid source for the same flow |
+| [docs/prompts.txt](docs/prompts.txt) | Copy/paste prompts from idea to text file |
+
+Drag `docs/project-flow.svg` into Figma to edit it as layers.
 
 ## Rules enforced on the server
 

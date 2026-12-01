@@ -1,20 +1,20 @@
-/* Quiet wedding palette: warm ivory, sindoor maroon, turmeric gold, a touch of saffron. */
+/* Quiet wedding palette: near-white base, clear sindoor red, turmeric gold, small saffron accents. */
 :root {
-  --bg: #faf7f2;
-  --surface: #fffdfa;
-  --surface-alt: #f5eee4;
-  --text: #33251f;
-  --muted: #7a6b61;
-  --line: #e8ddcf;
-  --primary: #8b3a31;
-  --primary-dark: #6d2a24;
-  --gold: #b08b45;
-  --saffron: #c47a3d;
-  --success: #4f7c63;
-  --warning: #9a6a2c;
-  --danger: #9b4038;
+  --bg: #fbfaf8;
+  --surface: #ffffff;
+  --surface-alt: #f4f2ef;
+  --text: #2f2a28;
+  --muted: #6f6a66;
+  --line: #e6e2dd;
+  --primary: #a12d2a;
+  --primary-dark: #7f221f;
+  --gold: #c49a3f;
+  --saffron: #cf7a34;
+  --success: #4d7a60;
+  --warning: #a06d24;
+  --danger: #a33a34;
   --radius: 10px;
-  --shadow: 0 1px 2px rgba(60, 38, 25, 0.06);
+  --shadow: 0 1px 2px rgba(50, 30, 25, 0.05);
 }
 
 * { box-sizing: border-box; }
@@ -39,7 +39,7 @@ button { cursor: pointer; }
   padding: 12px 24px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
-  box-shadow: inset 0 2px 0 rgba(176, 139, 69, 0.3);
+  box-shadow: inset 0 2px 0 rgba(196, 154, 63, 0.32);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -48,7 +48,7 @@ button { cursor: pointer; }
 .brand-mark {
   width: 26px; height: 26px; border-radius: 6px;
   border: 1px solid var(--gold);
-  background: #fbf5e9;
+  background: #fdf8ec;
   display: grid; place-items: center;
   color: var(--primary); font-size: 0.8rem;
 }
@@ -76,7 +76,7 @@ button { cursor: pointer; }
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-top: 2px solid rgba(176, 139, 69, 0.22);
+  border-top: 2px solid rgba(196, 154, 63, 0.28);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 18px;
@@ -94,7 +94,7 @@ button { cursor: pointer; }
   background: var(--primary); color: #fff;
 }
 .btn:hover { background: var(--primary-dark); border-color: var(--primary-dark); text-decoration: none; }
-.btn.secondary { background: var(--surface); color: var(--text); border-color: #ddcfb8; }
+.btn.secondary { background: var(--surface); color: var(--text); border-color: #ded4c3; }
 .btn.secondary:hover { background: var(--surface-alt); }
 .btn.danger { background: var(--danger); border-color: var(--danger); }
 .btn.success { background: var(--success); border-color: var(--success); }
@@ -112,7 +112,7 @@ button { cursor: pointer; }
 fieldset { border: 1px solid var(--line); border-radius: 9px; padding: 14px; margin: 0 0 16px; }
 legend { font-weight: 700; padding: 0 6px; }
 .locked-note {
-  background: #fbf4e8; border: 1px solid #ead8b8; color: var(--warning);
+  background: #fdf8ec; border: 1px solid #ecdcb9; color: var(--warning);
   padding: 9px 11px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 10px;
 }
 
@@ -122,15 +122,15 @@ legend { font-weight: 700; padding: 0 6px; }
   background: var(--surface-alt); color: var(--muted);
   white-space: nowrap;
 }
-.badge.active { background: #eef4ef; color: var(--success); }
-.badge.pending { background: #fbf1e2; color: var(--warning); }
-.badge.expired, .badge.rejected { background: #f8ebe8; color: var(--danger); }
+.badge.active { background: #edf4ef; color: var(--success); }
+.badge.pending { background: #fdf3e6; color: var(--warning); }
+.badge.expired, .badge.rejected { background: #f9ebe9; color: var(--danger); }
 
 .alert { padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.86rem; }
-.alert.error { background: #f8ebe8; color: var(--danger); border: 1px solid #edd6d1; }
-.alert.success { background: #eef4ef; color: var(--success); border: 1px solid #d7e5dc; }
-.alert.info { background: #f7f1e7; color: var(--text); border: 1px solid #e8ddcf; }
-.alert.warn { background: #fbf4e8; color: var(--warning); border: 1px solid #ead8b8; }
+.alert.error { background: #f9ebe9; color: var(--danger); border: 1px solid #efd5d1; }
+.alert.success { background: #edf4ef; color: var(--success); border: 1px solid #d5e6dc; }
+.alert.info { background: #f6f4f1; color: var(--text); border: 1px solid var(--line); }
+.alert.warn { background: #fdf8ec; color: var(--warning); border: 1px solid #ecdcb9; }
 
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
 .photo-slot {
@@ -155,7 +155,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .member-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .contact-box {
   margin-top: 10px; padding: 10px; border-radius: 8px;
-  background: #faf5e8; border: 1px solid #ead8b8; font-size: 0.86rem;
+  background: #fdf8ec; border: 1px solid #ead7ae; font-size: 0.86rem;
 }
 .contact-box div + div { margin-top: 4px; }
 
@@ -168,7 +168,7 @@ th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-
 .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 22px; }
 .auth-card {
   width: min(420px, 100%); background: var(--surface);
-  border: 1px solid var(--line); border-top: 2px solid rgba(176, 139, 69, 0.35);
+  border: 1px solid var(--line); border-top: 2px solid rgba(196, 154, 63, 0.4);
   border-radius: 12px; padding: 24px; box-shadow: var(--shadow);
 }
 .auth-card h1 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 700; }
@@ -182,7 +182,7 @@ th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-
 .toast {
   position: fixed; right: 18px; bottom: 18px; z-index: 50;
   max-width: 350px; padding: 10px 14px; border-radius: 8px;
-  background: #3a2622; color: #fff; box-shadow: var(--shadow); font-size: 0.85rem;
+  background: #332a28; color: #fff; box-shadow: var(--shadow); font-size: 0.85rem;
 }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }

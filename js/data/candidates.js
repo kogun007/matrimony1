@@ -315,8 +315,8 @@ function getOppositeGenderCandidates(candidatesList) {
 
 // Async loader to fetch live data from PostgreSQL API filtered by opposite gender
 async function loadCandidatesFromApi(queryParams = {}) {
-  if (!isUserLoggedIn() || isNewUserRestricted()) {
-    if (!isUserLoggedIn()) requireAuth();
+  if (!isUserLoggedIn() || !isUserAdminVerified() || !isUserProfileComplete()) {
+    if (!isUserLoggedIn() || !isUserAdminVerified() || !isUserProfileComplete()) requireAuth();
     return [];
   }
   const userId = getCurrentUserId();
@@ -341,6 +341,25 @@ async function loadCandidatesFromApi(queryParams = {}) {
         'x-user-id': userId
       }
     });
+
+    if (res.status === 403) {
+      const errJson = await res.json().catch(() => ({}));
+      if (errJson.code === 'ADMIN_VERIFICATION_REQUIRED' || errJson.code === 'PROFILE_INCOMPLETE' || errJson.code === 'PROFILE_REQUIRED') {
+        if (errJson.code === 'ADMIN_VERIFICATION_REQUIRED') {
+          localStorage.setItem('matrimony_profile_is_active', 'false');
+          localStorage.setItem('matrimony_approval_status', 'pending');
+        } else {
+          localStorage.setItem('matrimony_profile_completed', 'false');
+        }
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('profile')) {
+          if (document.documentElement) document.documentElement.style.display = 'none';
+          const reason = (errJson.code === 'ADMIN_VERIFICATION_REQUIRED') ? 'status=pending_verification' : 'setup=incomplete';
+          window.location.replace('profile.html?' + reason);
+        }
+        return [];
+      }
+    }
+
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
     
@@ -376,11 +395,11 @@ async function loadCandidatesFromApi(queryParams = {}) {
   } catch (err) {
     console.warn('API fetch fallback to local Jain dataset:', err.message);
   }
-  return getOppositeGenderCandidates(CANDIDATE_DATABASE);
+  return (isUserAdminVerified() && isUserProfileComplete()) ? getOppositeGenderCandidates(CANDIDATE_DATABASE) : [];
 }
 
-// Automatically load from API on script load only for authenticated users
-if (typeof window !== 'undefined' && isUserLoggedIn()) {
+// Automatically load from API on script load only for authenticated and admin-verified users with complete profiles
+if (typeof window !== 'undefined' && isUserLoggedIn() && isUserAdminVerified() && isUserProfileComplete()) {
   loadCandidatesFromApi();
 }
 
@@ -391,40 +410,169 @@ function isUserLoggedIn() {
   return status === 'true' && Boolean(userId && userId.trim() !== '' && userId.trim() !== 'user_guest_default' && userId.trim().toLowerCase() !== 'guest');
 }
 
-// Check if user is a restricted new user registered with email (only allowed to create profile)
-function isNewUserRestricted() {
-  if (!isUserLoggedIn()) return false;
-  return localStorage.getItem('matrimony_is_new_user') === 'true';
+// Profile Completion Criteria & Detection
+const MANDATORY_PROFILE_FIELDS = [
+  { key: 'full_name', name: 'Full Name' },
+  { key: 'gender', name: 'Gender' },
+  { key: 'dob', name: 'Date of Birth' },
+  { key: 'marital_status', name: 'Marital Status' },
+  { key: 'mother_tongue', name: 'Mother Tongue' },
+  { key: 'location', name: 'Location' },
+  { key: 'about_me', name: 'About Me (Bio)' },
+  { key: 'education', name: 'Education' },
+  { key: 'occupation', name: 'Occupation' },
+  { key: 'photo_url', name: 'Profile Photo' }
+];
+
+// Returns an array of missing mandatory field names
+function getUserProfileMissingFields() {
+  if (!isUserLoggedIn()) return MANDATORY_PROFILE_FIELDS.map(f => f.name);
+
+  const userId = getCurrentUserId();
+  // Pre-seeded verified candidates (e.g. JAIN-1001) are 100% complete
+  if (userId && (userId.startsWith('JAIN-') || userId === 'LPS-88421')) {
+    return [];
+  }
+
+  // Check stored biodata
+  let bio = null;
+  try {
+    const raw = localStorage.getItem('matrimony_user_biodata');
+    if (raw) bio = JSON.parse(raw);
+  } catch (e) {}
+
+  const photoUrl = localStorage.getItem('matrimony_user_photo_url') || bio?.photo_url;
+  const missing = [];
+
+  if (!bio || !bio.full_name || bio.full_name.trim().length < 2) missing.push('Full Name');
+  if (!bio || !bio.gender || !['Male', 'Female'].includes(bio.gender)) missing.push('Gender');
+  if (!bio || !bio.dob || bio.dob.trim().length < 4) missing.push('Date of Birth');
+  if (!bio || !bio.marital_status || bio.marital_status.trim().length < 2) missing.push('Marital Status');
+  if (!bio || !bio.mother_tongue || bio.mother_tongue.trim().length < 2) missing.push('Mother Tongue');
+  if (!bio || !bio.location || bio.location.trim().length < 2) missing.push('Location');
+  if (!bio || !bio.about_me || bio.about_me.trim().length < 15) missing.push('About Me (Bio)');
+  if (!bio || (!bio.education && !bio.highest_qualification) || (bio.education || bio.highest_qualification).trim().length < 2) missing.push('Education');
+  if (!bio || !bio.occupation || bio.occupation.trim().length < 2) missing.push('Occupation');
+
+  const hasPhoto = Boolean(photoUrl && !photoUrl.includes('data:image/svg') && photoUrl.length > 5);
+  if (!hasPhoto) missing.push('Profile Photo');
+
+  return missing;
 }
 
+// Check if user has a complete profile
+function isUserProfileComplete() {
+  if (!isUserLoggedIn()) return false;
+  const userId = getCurrentUserId();
+  if (userId && (userId.startsWith('JAIN-') || userId === 'LPS-88421')) return true;
+
+  if (localStorage.getItem('matrimony_profile_completed') === 'false') {
+    return false;
+  }
+  if (localStorage.getItem('matrimony_is_new_user') === 'true') {
+    return false;
+  }
+
+  const missing = getUserProfileMissingFields();
+  return missing.length === 0;
+}
+
+// Check if user has been verified / approved by administrator
+function isUserAdminVerified() {
+  if (!isUserLoggedIn()) return false;
+  const userId = getCurrentUserId();
+  // Pre-seeded verified candidates (e.g. JAIN-1001 to JAIN-1010 or demo LPS-88421) are verified
+  if (userId && (userId.startsWith('JAIN-') || userId === 'LPS-88421')) {
+    return true;
+  }
+  // Restricted new registered users are not verified
+  if (localStorage.getItem('matrimony_is_new_user') === 'true') {
+    return false;
+  }
+  const isActive = localStorage.getItem('matrimony_profile_is_active') === 'true';
+  const approvalStatus = localStorage.getItem('matrimony_approval_status');
+  return isActive === true || approvalStatus === 'approved';
+}
+
+// Legacy helper for backward compatibility
+function isNewUserRestricted() {
+  return !isUserAdminVerified() || !isUserProfileComplete();
+}
+
+// Access Control Guard: Blocks access to other components if not admin-verified or profile incomplete
 function requireAuth() {
   if (typeof window === 'undefined') return true;
   const path = window.location.pathname.toLowerCase();
+  
   // Allow login pages, admin console, and 404 page without authenticated user session
   if (path.includes('login') || path.includes('admin') || path.includes('404')) {
     return true;
   }
+
+  // 1. Must be logged in
   if (!isUserLoggedIn()) {
     const isSubdir = window.location.pathname.includes('/login_page/') || window.location.pathname.includes('/search_page/');
     const targetUrl = isSubdir ? '../login.html' : 'login.html';
     window.location.replace(targetUrl);
     return false;
   }
-  // Restricted new user with email: only allow access to profile creation page
-  if (isNewUserRestricted()) {
+
+  // 2. Admin Verification & Profile Completeness check:
+  // Restrict access to dashboard, partner search, and recently viewed
+  if (!isUserAdminVerified() || !isUserProfileComplete()) {
     if (!path.includes('profile')) {
       const isSubdir = window.location.pathname.includes('/login_page/') || window.location.pathname.includes('/search_page/');
-      const targetUrl = isSubdir ? '../profile.html' : 'profile.html';
+      const reasonParam = !isUserAdminVerified() ? 'status=pending_verification' : 'setup=incomplete';
+      const targetUrl = (isSubdir ? '../profile.html' : 'profile.html') + '?' + reasonParam;
+      
+      // Prevent flashing protected content before redirect
+      if (document.documentElement) {
+        document.documentElement.style.display = 'none';
+      }
       window.location.replace(targetUrl);
       return false;
     }
   }
+
   return true;
 }
 
-// Enforce authentication gate immediately on script load
+// Enforce authentication, admin-verification & profile completeness gate immediately on script load
 if (typeof window !== 'undefined') {
   requireAuth();
+}
+
+// Automatically enforce unclickable state on Dashboard, Partner Search, and Recently Viewed for unverified users
+function enforceUnclickableNavForUnverified() {
+  if (typeof window === 'undefined') return;
+  if (typeof isUserAdminVerified === 'function' && !isUserAdminVerified()) {
+    const targets = document.querySelectorAll('a[href*="index.html"], a[href*="search.html"], a[href*="recently-viewed.html"]');
+    targets.forEach(el => {
+      if (!el.href.includes('profile') && !el.href.includes('login') && !el.href.includes('admin')) {
+        el.classList.add('nav-item-unclickable');
+        el.setAttribute('tabindex', '-1');
+        el.setAttribute('aria-disabled', 'true');
+        el.style.setProperty('pointer-events', 'none', 'important');
+        el.style.setProperty('cursor', 'not-allowed', 'important');
+        el.style.setProperty('opacity', '0.38', 'important');
+        el.setAttribute('title', 'Unclickable: Your account is pending admin verification');
+        el.onclick = function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        };
+      }
+    });
+  }
+}
+
+if (typeof window !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', enforceUnclickableNavForUnverified);
+  } else {
+    enforceUnclickableNavForUnverified();
+  }
+  window.addEventListener('load', enforceUnclickableNavForUnverified);
 }
 
 function setUserLoggedIn(loggedIn) {
@@ -517,11 +665,40 @@ async function fetchUserQuota() {
       localStorage.setItem('matrimony_profile_days_remaining', String(json.days_remaining !== undefined ? json.days_remaining : 90));
       localStorage.setItem('matrimony_profile_is_expired', String(Boolean(json.is_time_expired)));
       localStorage.setItem('matrimony_profile_is_active', String(Boolean(json.is_active)));
+      if (json.is_profile_complete !== undefined) {
+        localStorage.setItem('matrimony_profile_completed', String(json.is_profile_complete));
+        if (json.is_profile_complete) {
+          localStorage.removeItem('matrimony_is_new_user');
+        }
+      }
       if (json.is_active === true) {
         localStorage.removeItem('matrimony_is_new_user');
         localStorage.setItem('matrimony_approval_status', 'approved');
       } else if (json.approval_status) {
         localStorage.setItem('matrimony_approval_status', json.approval_status);
+      }
+    }
+    return json;
+  } catch (err) {
+    return null;
+  }
+}
+
+// Fetch official profile completeness audit from server
+async function fetchProfileStatus() {
+  if (!isUserLoggedIn()) return null;
+  const userId = getCurrentUserId();
+  if (!userId) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/profile/status`, {
+      headers: { 'x-user-id': userId }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json && json.success) {
+      localStorage.setItem('matrimony_profile_completed', String(json.is_profile_complete));
+      if (json.is_profile_complete) {
+        localStorage.removeItem('matrimony_is_new_user');
       }
     }
     return json;

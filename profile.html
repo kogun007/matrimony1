@@ -130,6 +130,34 @@
       <!-- Page Content -->
       <main class="content-container">
         
+        <!-- Incomplete Profile Restricted Access Banner -->
+        <div id="incompleteProfileAlertBanner" class="incomplete-profile-banner" style="display: none;">
+          <div class="banner-icon-col">
+            <div class="banner-lock-badge">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+          </div>
+          <div class="banner-body-col">
+            <div class="banner-title-row">
+              <h3 class="banner-title">Profile Incomplete · Website Access Restricted</h3>
+              <span class="banner-pill" id="bannerProgressPill">Action Required</span>
+            </div>
+            <p class="banner-desc">
+              Access to <strong>Partner Search</strong>, <strong>Activity Dashboard</strong>, and <strong>Recently Viewed Profiles</strong> is restricted until you complete your mandatory profile details below.
+            </p>
+            <div class="banner-progress-bar-wrap">
+              <div id="bannerProgressBarFill" class="banner-progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <div class="banner-missing-wrap" id="bannerMissingFieldsWrap">
+              <span class="banner-missing-label">Missing Fields:</span>
+              <div id="bannerMissingFieldsChips" style="display: flex; gap: 0.35rem; flex-wrap: wrap;"></div>
+            </div>
+          </div>
+        </div>
+
         <!-- Compulsory Profile Completion & Admin Approval Workflow Card -->
         <div id="profileApprovalCard" class="approval-workflow-card state-unsubmitted" style="display: none;">
           <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap;">
@@ -550,6 +578,26 @@
       // Load saved user biodata and photo from database
       await loadProfileBiodata();
 
+      // Check if redirected due to pending verification or incomplete profile access restriction
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('status') === 'pending_verification') {
+        if (window.toast) {
+          window.toast.show('🔒 Access restricted: Your account is pending verification by the admin. Dashboard, partner search, and recently viewed are unclickable until approved.', 'warning', 7000);
+        }
+        const banner = document.getElementById('pendingApprovalBanner') || document.getElementById('incompleteProfileAlertBanner');
+        if (banner) {
+          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else if (urlParams.get('setup') === 'incomplete' || urlParams.get('setup') === 'required') {
+        if (window.toast) {
+          window.toast.show('🔒 Access restricted: Please complete your required profile details below to unlock search, matches, and dashboard.', 'warning', 6000);
+        }
+        const banner = document.getElementById('incompleteProfileAlertBanner');
+        if (banner) {
+          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
       window.addEventListener('userGenderChanged', () => {
         updateProfileGenderDisplay();
         updateCompulsoryProgress();
@@ -671,6 +719,28 @@
       const topbarBadge = document.querySelector('.topbar-badge');
       if (topbarBadge) {
         topbarBadge.textContent = evalResult.isAllValid ? '100% Ready for Approval' : `${evalResult.percent}% Complete`;
+      }
+
+      // 5. Update Incomplete Profile Access Control Banner
+      const accessBanner = document.getElementById('incompleteProfileAlertBanner');
+      if (accessBanner) {
+        if (!evalResult.isAllValid) {
+          accessBanner.style.display = 'flex';
+          const fill = document.getElementById('bannerProgressBarFill');
+          if (fill) fill.style.width = `${evalResult.percent}%`;
+          const pill = document.getElementById('bannerProgressPill');
+          if (pill) pill.textContent = `${evalResult.percent}% Complete (${evalResult.missingFields.length} Missing)`;
+          const chips = document.getElementById('bannerMissingFieldsChips');
+          if (chips) {
+            chips.innerHTML = evalResult.missingFields.map(f => `
+              <button type="button" class="banner-chip" onclick="focusCompulsoryField('${f.id}', '${f.tab}')">
+                <span>+ ${f.name}</span>
+              </button>
+            `).join('');
+          }
+        } else {
+          accessBanner.style.display = 'none';
+        }
       }
 
       return evalResult;

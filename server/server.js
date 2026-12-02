@@ -38,21 +38,134 @@ function getUserId(req) {
   return null;
 }
 
-// Middleware to ensure new email users create their profile before accessing candidate directories
+// Helper to evaluate whether a user's profile is complete
+// Required: Full Name, Gender, Date of Birth, Marital Status, Mother Tongue, Location, About Me (Bio >= 15 chars), Education, Occupation, Profile Photo
+async function checkUserProfileCompleteness(userId) {
+  if (!userId || typeof userId !== 'string' || userId.trim() === '') {
+    return { isComplete: false, missingFields: ['User ID'], percent: 0, completedCount: 0, totalRequired: 10 };
+  }
+  const cleanId = userId.trim();
+
+  // 1. Pre-seeded verified candidate profiles (e.g. JAIN-1001, JAIN-1002, etc.) are 100% complete
+  try {
+    const candRes = await query('SELECT id, is_verified FROM candidates WHERE LOWER(id) = LOWER($1)', [cleanId]);
+    if (candRes.rows.length > 0 && candRes.rows[0].is_verified) {
+      return { isComplete: true, missingFields: [], percent: 100, completedCount: 10, totalRequired: 10 };
+    }
+  } catch (e) {}
+
+  // 2. Query user_biodata table for candidate submission
+  try {
+    const bioRes = await query('SELECT * FROM user_biodata WHERE LOWER(user_id) = LOWER($1)', [cleanId]);
+    const totalRequired = 10;
+
+    if (bioRes.rows.length === 0) {
+      const allFields = ['Full Name', 'Gender', 'Date of Birth', 'Marital Status', 'Mother Tongue', 'Location', 'About Me', 'Education', 'Occupation', 'Profile Photo'];
+      return { isComplete: false, missingFields: allFields, percent: 0, completedCount: 0, totalRequired };
+    }
+
+    const bio = bioRes.rows[0];
+    const missing = [];
+
+    if (!bio.full_name || bio.full_name.trim().length < 2) missing.push('Full Name');
+    if (!bio.gender || !['Male', 'Female'].includes(bio.gender)) missing.push('Gender');
+    if (!bio.dob || bio.dob.trim().length < 4) missing.push('Date of Birth');
+    if (!bio.marital_status || bio.marital_status.trim().length < 2) missing.push('Marital Status');
+    if (!bio.mother_tongue || bio.mother_tongue.trim().length < 2) missing.push('Mother Tongue');
+    if (!bio.location || bio.location.trim().length < 2) missing.push('Location');
+    if (!bio.about_me || bio.about_me.trim().length < 15) missing.push('About Me');
+    if (!bio.education || bio.education.trim().length < 2) missing.push('Education');
+    if (!bio.occupation || bio.occupation.trim().length < 2) missing.push('Occupation');
+
+    // Check primary photo in user_photos or user_biodata
+    const photoRes = await query('SELECT 1 FROM user_photos WHERE LOWER(user_id) = LOWER($1)', [cleanId]);
+    const hasPhoto = photoRes.rows.length > 0 || (bio.photo_url && !bio.photo_url.includes('data:image/svg') && bio.photo_url.length > 5);
+    if (!hasPhoto) missing.push('Profile Photo');
+
+    const completedCount = totalRequired - missing.length;
+    const percent = Math.round((completedCount / totalRequired) * 100);
+
+    return {
+      isComplete: missing.length === 0,
+      missingFields: missing,
+      completedCount,
+      totalRequired,
+      percent
+    };
+  } catch (err) {
+    console.error('Error verifying profile completeness:', err);
+    return { isComplete: false, missingFields: ['Database Verification Error'], percent: 0, completedCount: 0, totalRequired: 10 };
+  }
+}
+
+// Helper to evaluate whether a user is admin-verified and active
+async function checkUserAdminVerification(userId) {
+  if (!userId || typeof userId !== 'string' || userId.trim() === '') {
+    return false;
+  }
+  const cleanId = userId.trim();
+
+  // 1. Pre-seeded verified candidate profiles (e.g. JAIN-1001 to JAIN-1010 or demo LPS-88421)
+  if (cleanId.toUpperCase().startsWith('JAIN-') || cleanId.toUpperCase() === 'LPS-88421') {
+    return true;
+  }
+
+  // 2. Check candidates table for is_verified or is_active
+  try {
+    const candRes = await query('SELECT id, is_verified, is_active FROM candidates WHERE LOWER(id) = LOWER($1)', [cleanId]);
+    if (candRes.rows.length > 0) {
+      const c = candRes.rows[0];
+      if (c.is_verified || c.is_active) return true;
+    }
+  } catch (e) {}
+
+  // 3. Check user_accounts table for is_active and approval_status
+  try {
+    const accRes = await query('SELECT is_active, approval_status FROM user_accounts WHERE LOWER(user_id) = LOWER($1)', [cleanId]);
+    if (accRes.rows.length > 0) {
+      const acc = accRes.rows[0];
+      if (acc.is_active === true || acc.approval_status === 'approved') {
+        return true;
+      }
+    }
+  } catch (e) {}
+
+  return false;
+}
+
+// Middleware to enforce access control: Blocks unverified or incomplete profiles from accessing candidate directories
 async function requireProfileCreation(req, res, next) {
   const userId = getUserId(req);
-  if (userId && userId.includes('@')) {
-    try {
-      const bioRes = await query('SELECT 1 FROM user_biodata WHERE user_id = $1', [userId]);
-      if (bioRes.rows.length === 0) {
-        return res.status(403).json({
-          success: false,
-          error: 'Profile creation required. New email users must create their profile first.',
-          code: 'PROFILE_REQUIRED'
-        });
-      }
-    } catch (e) {}
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      error: 'Authentication required. Please log in.',
+      code: 'AUTH_REQUIRED'
+    });
   }
+
+  // 1. Check Admin Verification
+  const isVerified = await checkUserAdminVerification(userId);
+  if (!isVerified) {
+    return res.status(403).json({
+      success: false,
+      error: 'Admin verification required. Your account is pending admin approval before you can access the dashboard, partner search, and recently viewed profiles.',
+      code: 'ADMIN_VERIFICATION_REQUIRED'
+    });
+  }
+
+  // 2. Check Profile Completeness
+  const status = await checkUserProfileCompleteness(userId);
+  if (!status.isComplete) {
+    return res.status(403).json({
+      success: false,
+      error: 'Profile incomplete. Please complete all required profile fields to access candidate profiles, matches, and search.',
+      code: 'PROFILE_INCOMPLETE',
+      missing_fields: status.missingFields,
+      completion_percentage: status.percent
+    });
+  }
+
   next();
 }
 
@@ -117,6 +230,8 @@ async function getUserQuotaDetails(userId) {
     }
   }
 
+  const completeness = await checkUserProfileCompleteness(userId);
+
   return {
     user_id: userId,
     limit: PROFILE_VIEW_LIMIT,
@@ -134,7 +249,10 @@ async function getUserQuotaDetails(userId) {
     submitted_at: account.submitted_at || null,
     is_limit_reached: !isProfileActive || isViewLimitReached || isTimeExpired,
     can_view_contact: canViewContact,
-    lock_reason: lockReason
+    lock_reason: lockReason,
+    is_profile_complete: completeness.isComplete,
+    missing_fields: completeness.missingFields,
+    completion_percentage: completeness.percent
   };
 }
 
@@ -142,9 +260,22 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
-// Redirect removed legacy routes to search
-app.get(['/messages', '/messages.html', '/matches', '/matches.html'], (req, res) => {
-  res.redirect(301, '/search.html');
+const requireCompleteProfile = requireProfileCreation;
+
+// Server-side route guard: Intercept direct browser requests for protected HTML pages
+app.get(['/', '/index.html', '/search.html', '/recently-viewed.html'], async (req, res, next) => {
+  const userId = getUserId(req);
+  if (userId) {
+    const isVerified = await checkUserAdminVerification(userId);
+    if (!isVerified) {
+      return res.redirect('/profile.html?status=pending_verification');
+    }
+    const status = await checkUserProfileCompleteness(userId);
+    if (!status.isComplete) {
+      return res.redirect('/profile.html?setup=incomplete');
+    }
+  }
+  next();
 });
 
 app.use(express.static(path.join(__dirname, '..')));
@@ -420,6 +551,25 @@ app.get('/api/user-quota', requireUserAuth, async (req, res) => {
   }
 });
 
+// 3b-2. User Profile Completeness Status Endpoint (Access Control Audit)
+app.get('/api/profile/status', requireUserAuth, async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    const completeness = await checkUserProfileCompleteness(userId);
+    res.json({
+      success: true,
+      user_id: userId,
+      is_profile_complete: completeness.isComplete,
+      missing_fields: completeness.missingFields,
+      completed_count: completeness.completedCount,
+      total_required: completeness.totalRequired,
+      completion_percentage: completeness.percent
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // 3c. Reset Profile View Quota & Renew 3-Month Validity (for testing and demo purposes)
 app.post('/api/user-quota/reset', requireUserAuth, async (req, res) => {
   try {
@@ -547,8 +697,8 @@ app.get('/api/subcastes', async (req, res) => {
   }
 });
 
-// 5. Fetch Aggregate Statistics
-app.get('/api/stats', async (req, res) => {
+// 5. Fetch Aggregate Statistics (Restricted to authenticated members with complete profiles)
+app.get('/api/stats', requireUserAuth, requireCompleteProfile, async (req, res) => {
   try {
     const totalRes = await query('SELECT COUNT(*) as total, AVG(match_score) as avg_score FROM candidates');
     const citiesRes = await query('SELECT city, COUNT(*) as count FROM candidates GROUP BY city ORDER BY count DESC LIMIT 5');

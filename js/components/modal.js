@@ -513,15 +513,105 @@ function closeCandidateDetailModal() {
   }
 }
 
+/**
+ * Incomplete Profile Access Control Modal
+ * Prompts user to complete their mandatory profile details before accessing locked features
+ */
+function showIncompleteProfileModal(featureName = 'Website Features', customReason = '') {
+  let modalOverlay = document.getElementById('incompleteProfileModalOverlay');
+  if (!modalOverlay) {
+    modalOverlay = document.createElement('div');
+    modalOverlay.id = 'incompleteProfileModalOverlay';
+    modalOverlay.className = 'modal-overlay access-restricted-modal';
+    document.body.appendChild(modalOverlay);
+  }
+
+  const missingList = (typeof getUserProfileMissingFields === 'function') ? getUserProfileMissingFields() : [];
+  const missingHtml = (missingList.length > 0)
+    ? `
+      <div style="margin-bottom: 1.25rem;">
+        <div style="font-size: 0.8rem; font-weight: 700; color: #991b1b; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.03em;">
+          Missing Mandatory Details (${missingList.length}):
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center;">
+          ${missingList.slice(0, 6).map(field => `<span style="background: #fee2e2; color: #991b1b; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 9999px; border: 1px solid #fca5a5;">⚠️ ${field}</span>`).join('')}
+          ${missingList.length > 6 ? `<span style="background: #f1f5f9; color: #475569; font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 9999px;">+${missingList.length - 6} more</span>` : ''}
+        </div>
+      </div>
+    `
+    : '';
+
+  const isSubdir = window.location.pathname.includes('/login_page/') || window.location.pathname.includes('/search_page/');
+  const profileUrl = isSubdir ? '../profile.html?setup=incomplete' : 'profile.html?setup=incomplete';
+
+  modalOverlay.innerHTML = `
+    <div class="modal-container" role="dialog" aria-modal="true" aria-labelledby="accessModalTitle">
+      <div class="modal-drag-indicator" aria-hidden="true"></div>
+      
+      <div class="access-modal-icon-ring">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+
+      <h2 class="access-modal-title" id="accessModalTitle">Access Restricted</h2>
+      <p class="access-modal-subtitle">
+        ${customReason || `To access <strong>${featureName}</strong>, you must complete your profile first. Our platform requires verified identity details to ensure authentic matchmaking.`}
+      </p>
+
+      <div class="access-modal-features-list">
+        <div class="access-modal-feature-item">
+          <span style="color: #ef4444;">🔒</span>
+          <span>Partner Search & Live Sliders are locked</span>
+        </div>
+        <div class="access-modal-feature-item">
+          <span style="color: #ef4444;">🔒</span>
+          <span>Candidate contact coordinates are hidden</span>
+        </div>
+        <div class="access-modal-feature-item">
+          <span style="color: #10b981;">✓</span>
+          <span>Instantly unlocks once your required details are saved</span>
+        </div>
+      </div>
+
+      ${missingHtml}
+
+      <div class="access-modal-actions">
+        <a href="${profileUrl}" class="btn btn-primary" onclick="closeIncompleteProfileModal();">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+          <span>Complete Profile Now</span>
+        </a>
+        <button type="button" class="btn btn-secondary" onclick="closeIncompleteProfileModal();">
+          <span>Dismiss</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => modalOverlay.classList.add('active'), 10);
+}
+
+function closeIncompleteProfileModal() {
+  const modalOverlay = document.getElementById('incompleteProfileModalOverlay');
+  if (modalOverlay) {
+    modalOverlay.classList.remove('active');
+  }
+}
+
 // Close on backdrop click or Escape key
 document.addEventListener('click', (e) => {
   if (e.target && e.target.id === 'candidateModalOverlay') {
     closeCandidateDetailModal();
+  }
+  if (e.target && e.target.id === 'incompleteProfileModalOverlay') {
+    closeIncompleteProfileModal();
   }
 });
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeCandidateDetailModal();
+    closeIncompleteProfileModal();
   }
 });

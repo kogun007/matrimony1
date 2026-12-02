@@ -48,7 +48,13 @@ class MatrimonyNavigation {
     const prefix = isSubdir ? '../' : '';
 
     const loggedIn = (typeof isUserLoggedIn === 'function') ? isUserLoggedIn() : (localStorage.getItem('matrimony_is_logged_in') === 'true' && Boolean(localStorage.getItem('matrimony_user_id')));
-    const isNewUserRestricted = (typeof window !== 'undefined' && localStorage.getItem('matrimony_is_new_user') === 'true');
+    const isAdminVerified = (typeof isUserAdminVerified === 'function')
+      ? isUserAdminVerified()
+      : (localStorage.getItem('matrimony_profile_is_active') === 'true' || localStorage.getItem('matrimony_approval_status') === 'approved');
+    const isProfileIncomplete = (typeof isUserProfileComplete === 'function') 
+      ? !isUserProfileComplete() 
+      : (localStorage.getItem('matrimony_is_new_user') === 'true' || localStorage.getItem('matrimony_profile_completed') === 'false');
+    const isUnverified = !isAdminVerified;
 
     // Retrieve custom user details if available
     let userBiodata = null;
@@ -70,14 +76,24 @@ class MatrimonyNavigation {
         id: 'dashboard',
         label: 'Dashboard',
         href: `${prefix}index.html`,
-        isLocked: isNewUserRestricted,
+        isUnclickable: isUnverified,
+        isLocked: isProfileIncomplete && !isUnverified,
+        lockReason: isUnverified 
+          ? 'Dashboard is unclickable. Your account is pending verification by the administrator.' 
+          : 'Dashboard and activity overview are locked until your profile is completed.',
+        badgeLabel: isUnverified ? '🔒 Unverified' : '🔒 Locked',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>`
       },
       {
         id: 'search',
         label: 'Partner Search',
         href: `${prefix}search.html`,
-        isLocked: isNewUserRestricted,
+        isUnclickable: isUnverified,
+        isLocked: isProfileIncomplete && !isUnverified,
+        lockReason: isUnverified 
+          ? 'Partner Search is unclickable. Your account is pending verification by the administrator.' 
+          : 'Partner Search and candidate filtering are locked until your profile is completed.',
+        badgeLabel: isUnverified ? '🔒 Unverified' : '🔒 Locked',
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`
       },
       {
@@ -87,8 +103,13 @@ class MatrimonyNavigation {
         id: 'recently-viewed',
         label: 'Recently Viewed',
         href: `${prefix}recently-viewed.html`,
-        isLocked: isNewUserRestricted,
-        badge: isNewUserRestricted ? null : this.badgeCounts.recentlyViewed,
+        isUnclickable: isUnverified,
+        isLocked: isProfileIncomplete && !isUnverified,
+        lockReason: isUnverified 
+          ? 'Recently Viewed is unclickable. Your account is pending verification by the administrator.' 
+          : 'Recently Viewed profile history is locked until your profile is completed.',
+        badgeLabel: isUnverified ? '🔒 Unverified' : '🔒 Locked',
+        badge: (isUnverified || isProfileIncomplete) ? null : this.badgeCounts.recentlyViewed,
         icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`
       },
       {
@@ -124,12 +145,22 @@ class MatrimonyNavigation {
     navItems.forEach(item => {
       if (item.section) {
         navHtml += `<div class="nav-section-label">${item.section}</div>`;
+      } else if (item.isUnclickable) {
+        navHtml += `
+          <div class="nav-item-unclickable-wrapper" title="${item.lockReason}">
+            <a href="javascript:void(0)" class="nav-item nav-item-locked nav-item-unclickable" tabindex="-1" aria-disabled="true" data-tooltip="${item.label} (Unclickable - Admin Verification Pending)" onclick="event.preventDefault(); event.stopPropagation(); return false;">
+              <span class="nav-icon">${item.icon}</span>
+              <span class="nav-label">${item.label}</span>
+              <span class="nav-lock-badge">${item.badgeLabel}</span>
+            </a>
+          </div>
+        `;
       } else if (item.isLocked) {
         navHtml += `
-          <a href="javascript:void(0)" class="nav-item nav-item-locked" data-tooltip="${item.label} (Locked)" onclick="if(window.toast){const st = localStorage.getItem('matrimony_approval_status'); const msg = st === 'pending' ? 'Access restricted: Your profile is pending administrator approval. All other features unlock once approved.' : 'Access restricted: Please complete your compulsory profile and submit for admin approval.'; window.toast.show(msg, 'warning', 4500);} return false;" style="opacity: 0.45; cursor: not-allowed;">
+          <a href="javascript:void(0)" class="nav-item nav-item-locked" data-tooltip="${item.label} (Locked - Incomplete Profile)" onclick="if(typeof showIncompleteProfileModal==='function'){showIncompleteProfileModal('${item.label}', '${item.lockReason}');} else if(window.toast){window.toast.show('${item.lockReason}', 'warning', 4500);} return false;">
             <span class="nav-icon">${item.icon}</span>
             <span class="nav-label">${item.label}</span>
-            <span class="nav-badge" style="background: rgba(239, 68, 68, 0.15); color: #ef4444; font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 9999px;">🔒 Locked</span>
+            <span class="nav-lock-badge">🔒 Locked</span>
           </a>
         `;
       } else {
@@ -146,13 +177,22 @@ class MatrimonyNavigation {
       }
     });
 
-    const userStatusText = isNewUserRestricted ? 'New Member · Profile Setup Only' : 'Verified Member · Online';
+    let userStatusText = 'Verified Member · Online';
+    if (isUnverified) {
+      userStatusText = 'Pending Admin Verification 🔒';
+    } else if (isProfileIncomplete) {
+      userStatusText = 'Profile Incomplete · Setup Required';
+    }
+
+    const brandHref = isUnverified
+      ? `${prefix}profile.html?status=pending_verification`
+      : (isProfileIncomplete ? `${prefix}profile.html?setup=incomplete` : `${prefix}index.html`);
 
     sidebarMount.innerHTML = `
       <aside class="app-sidebar" id="appSidebar">
         <!-- Brand Header with Collapse Toggle -->
         <div class="sidebar-header">
-          <a href="${isNewUserRestricted ? `${prefix}profile.html` : `${prefix}index.html`}" class="sidebar-brand" aria-label="Matrimony Home">
+          <a href="${brandHref}" class="sidebar-brand" aria-label="Matrimony Home">
             <div class="brand-icon-wrapper">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="url(#brand-grad-icon)" stroke="none"/>
@@ -204,24 +244,30 @@ class MatrimonyNavigation {
 
       <!-- Native-Style Mobile Bottom Navigation Bar -->
       <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
-        <a href="${isNewUserRestricted ? 'javascript:void(0)' : `${prefix}index.html`}" class="mobile-nav-tab ${this.activePage === 'dashboard' ? 'active' : ''}" ${isNewUserRestricted ? 'onclick="if(window.toast){window.toast.show(\'Access restricted: Please create your profile first.\', \'warning\');} return false;" style="opacity: 0.45;"' : ''}>
+        <a href="${isUnverified ? 'javascript:void(0)' : (isProfileIncomplete ? 'javascript:void(0)' : `${prefix}index.html`)}" 
+           class="mobile-nav-tab ${this.activePage === 'dashboard' ? 'active' : ''} ${isUnverified ? 'mobile-tab-unclickable' : ''}" 
+           ${isUnverified ? 'tabindex="-1" aria-disabled="true" style="pointer-events: none !important; opacity: 0.35 !important; cursor: not-allowed !important;" title="Unclickable: Pending Admin Verification"' : (isProfileIncomplete ? 'onclick="if(typeof showIncompleteProfileModal===\'function\'){showIncompleteProfileModal(\'Dashboard\');}else if(window.toast){window.toast.show(\'Access restricted: Please complete your profile first.\', \'warning\');} return false;" style="opacity: 0.5;"' : '')}>
           <span class="mobile-nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
           </span>
-          <span class="mobile-nav-label">Home</span>
+          <span class="mobile-nav-label">Home ${isUnverified ? '🔒' : (isProfileIncomplete ? '🔒' : '')}</span>
         </a>
-        <a href="${isNewUserRestricted ? 'javascript:void(0)' : `${prefix}search.html`}" class="mobile-nav-tab ${this.activePage === 'search' ? 'active' : ''}" ${isNewUserRestricted ? 'onclick="if(window.toast){window.toast.show(\'Access restricted: Please create your profile first.\', \'warning\');} return false;" style="opacity: 0.45;"' : ''}>
+        <a href="${isUnverified ? 'javascript:void(0)' : (isProfileIncomplete ? 'javascript:void(0)' : `${prefix}search.html`)}" 
+           class="mobile-nav-tab ${this.activePage === 'search' ? 'active' : ''} ${isUnverified ? 'mobile-tab-unclickable' : ''}" 
+           ${isUnverified ? 'tabindex="-1" aria-disabled="true" style="pointer-events: none !important; opacity: 0.35 !important; cursor: not-allowed !important;" title="Unclickable: Pending Admin Verification"' : (isProfileIncomplete ? 'onclick="if(typeof showIncompleteProfileModal===\'function\'){showIncompleteProfileModal(\'Partner Search\');}else if(window.toast){window.toast.show(\'Access restricted: Please complete your profile first.\', \'warning\');} return false;" style="opacity: 0.5;"' : '')}>
           <span class="mobile-nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           </span>
-          <span class="mobile-nav-label">Search</span>
+          <span class="mobile-nav-label">Search ${isUnverified ? '🔒' : (isProfileIncomplete ? '🔒' : '')}</span>
         </a>
-        <a href="${isNewUserRestricted ? 'javascript:void(0)' : `${prefix}recently-viewed.html`}" class="mobile-nav-tab ${this.activePage === 'recently-viewed' ? 'active' : ''}" ${isNewUserRestricted ? 'onclick="if(window.toast){window.toast.show(\'Access restricted: Please create your profile first.\', \'warning\');} return false;" style="opacity: 0.45;"' : ''}>
+        <a href="${isUnverified ? 'javascript:void(0)' : (isProfileIncomplete ? 'javascript:void(0)' : `${prefix}recently-viewed.html`)}" 
+           class="mobile-nav-tab ${this.activePage === 'recently-viewed' ? 'active' : ''} ${isUnverified ? 'mobile-tab-unclickable' : ''}" 
+           ${isUnverified ? 'tabindex="-1" aria-disabled="true" style="pointer-events: none !important; opacity: 0.35 !important; cursor: not-allowed !important;" title="Unclickable: Pending Admin Verification"' : (isProfileIncomplete ? 'onclick="if(typeof showIncompleteProfileModal===\'function\'){showIncompleteProfileModal(\'Recently Viewed\');}else if(window.toast){window.toast.show(\'Access restricted: Please complete your profile first.\', \'warning\');} return false;" style="opacity: 0.5;"' : '')}>
           <span class="mobile-nav-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            ${(!isNewUserRestricted && this.badgeCounts.recentlyViewed) ? `<span class="mobile-nav-badge-dot"></span>` : ''}
+            ${(!isUnverified && !isProfileIncomplete && this.badgeCounts.recentlyViewed) ? `<span class="mobile-nav-badge-dot"></span>` : ''}
           </span>
-          <span class="mobile-nav-label">Recents</span>
+          <span class="mobile-nav-label">Recents ${isUnverified ? '🔒' : (isProfileIncomplete ? '🔒' : '')}</span>
         </a>
         <a href="${prefix}profile.html" class="mobile-nav-tab ${this.activePage === 'profile' ? 'active' : ''}">
           <span class="mobile-nav-icon">
@@ -293,16 +339,20 @@ class MatrimonyNavigation {
       }
     });
 
-    if (localStorage.getItem('matrimony_is_new_user') === 'true') {
+    const isProfileIncomplete = (typeof isUserProfileComplete === 'function')
+      ? !isUserProfileComplete()
+      : (localStorage.getItem('matrimony_is_new_user') === 'true' || localStorage.getItem('matrimony_profile_completed') === 'false');
+
+    if (isProfileIncomplete) {
       document.querySelectorAll('.footer-links a').forEach(link => {
         if (!link.classList.contains('footer-auth-link') && !link.getAttribute('href')?.includes('profile.html')) {
           link.onclick = (e) => {
             e.preventDefault();
-            const st = localStorage.getItem('matrimony_approval_status');
-            const msg = st === 'pending'
-              ? 'Access restricted: Your profile is pending administrator approval. All other features unlock once approved.'
-              : 'Access restricted: Please complete your compulsory profile and submit for admin approval. Other website features are disabled.';
-            if (window.toast) window.toast.show(msg, 'warning', 4500);
+            if (typeof showIncompleteProfileModal === 'function') {
+              showIncompleteProfileModal('Website Features');
+            } else if (window.toast) {
+              window.toast.show('Access restricted: Please complete your mandatory profile details first.', 'warning', 4500);
+            }
           };
           link.style.opacity = '0.5';
           link.style.cursor = 'not-allowed';
